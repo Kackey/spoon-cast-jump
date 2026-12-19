@@ -145,6 +145,17 @@
 
   // The message survives re-renders until it expires.
   let msg = { text: '', until: 0 };
+  // Inline SVG icons (fixed strings, so innerHTML is safe here).
+  const ICONS = {
+    prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 5.6v12.8a1 1 0 0 1-1.5.86L8.6 13.1a1.3 1.3 0 0 1 0-2.2l8.9-6.16A1 1 0 0 1 19 5.6z"/></svg>',
+    next: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1"/><path d="M5 5.6v12.8a1 1 0 0 0 1.5.86l8.9-6.16a1.3 1.3 0 0 0 0-2.2L6.5 4.74A1 1 0 0 0 5 5.6z"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8v14.4a1 1 0 0 0 1.5.86l11-7.2a1 1 0 0 0 0-1.72l-11-7.2A1 1 0 0 0 8 4.8z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
+    eq: '<svg class="eq" viewBox="0 0 16 16" aria-hidden="true"><rect class="b1" x="1.5" y="4" width="3" height="10" rx="1"/><rect class="b2" x="6.5" y="2" width="3" height="12" rx="1"/><rect class="b3" x="11.5" y="6" width="3" height="8" rx="1"/></svg>'
+  };
+  const icon = (name, cls = 'ic') => { const sp = document.createElement('span'); sp.className = cls; sp.innerHTML = ICONS[name]; return sp; };
+  const npBadge = () => h('span', { class: 'np', title: t('nowPlaying') }, icon('eq', 'npi'), h('span', { class: 'npt' }, t('nowPlaying')));
+
   function alertMsg(text) {
     msg = { text, until: Date.now() + 3000 };
     const box = root.querySelector('.msg');
@@ -163,7 +174,7 @@
       h('button', { class: 'time', title: t('jump'), onclick: () => jumpTo(s) }, L.formatTime(s.start)),
       h('div', { class: 'name', onclick: () => jumpTo(s) },
         h('div', { class: 'title' }, s.title),
-        s.artist ? h('div', { class: 'artist' }, s.artist) : null),
+        h('div', { class: 'sub3' }, npBadge(), s.artist ? h('span', { class: 'artist' }, s.artist) : null)),
       editing
         ? h('span', { class: 'acts' },
             h('button', { title: t('edit'), onclick: () => { form = { idx: i, title: s.title, artist: s.artist, start: L.formatTime(s.start), end: s.end !== undefined ? L.formatTime(s.end) : '' }; render(); } }, '✎'),
@@ -282,6 +293,7 @@
       h('li', { class: i === q.pos ? 'cur' : '' },
         h('button', { class: 'mini del', title: t('remove'), onclick: () => setPos(L.removeItem(q.items, q.pos, i)) }, '×'),
         h('span', { class: 'num' }, String(i + 1)),
+        h('span', { class: 'npq', title: t('nowPlaying') }, icon('eq', 'npi')),
         h('button', { class: 'name', onclick: () => playQueueItem(i) },
           h('span', { class: 'title' }, it.title),
           h('span', { class: 'artist' }, `${it.artist ? ' / ' + it.artist : ''}${it.castId !== castId ? ' · #' + it.castId : ''}`)),
@@ -296,9 +308,8 @@
             setPos(L.reorder(q.items, q.pos, i, j));
             setTimeout(() => { const g = root.querySelectorAll('.queue .grip')[j]; if (g) g.focus(); }, 50);
           } }, '≡')))));
-    box.append(h('div', { class: 'btns' },
-      h('button', { class: 'primary', onclick: () => playQueueItem(q.pos + 1 < q.items.length && q.pos >= 0 ? q.pos + 1 : 0) }, t('playQueue')),
-      h('button', { onclick: () => { data.queue = { items: [], pos: -1 }; plForm = null; save('queue'); } }, t('clear'))));
+    box.append(transportView());
+    const clearBtn = h('button', { onclick: () => { data.queue = { items: [], pos: -1 }; plForm = null; save('queue'); } }, t('clear'));
     if (plForm) {
       box.append(h('div', { class: 'btns' },
         h('input', { class: 'plname', value: plForm.name, placeholder: t('plName'), oninput: (e) => { plForm.name = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') savePlaylist(true); } }),
@@ -306,10 +317,51 @@
         h('button', { onclick: () => { plForm = null; render(); } }, t('cancel'))));
     } else {
       box.append(h('div', { class: 'btns' },
+        clearBtn,
+        h('span', { class: 'grow' }),
         cur ? h('button', { disabled: !dirty, onclick: () => savePlaylist(false) }, t('overwritePl')) : null,
         h('button', { onclick: () => { plForm = { name: cur ? `${cur.name} 2` : '' }; render(); const el = root.querySelector('.plname'); if (el) el.focus(); } }, cur ? t('saveAsPl') : t('savePl'))));
     }
     return box;
+  }
+
+  // ---------- player controls under the playlist ----------
+  const isPlaying = () => player.ready && !player.paused;
+
+  function doPrev() {
+    const q = data.queue;
+    if (!q.items.length) return;
+    const cur = q.items[q.pos];
+    const inSong = cur && L.playlistNow(q.items, q.pos, castId, player.t) === q.pos;
+    playQueueItem(L.prevIndex(q.pos, inSong ? player.t : NaN, cur ? cur.start : NaN));
+  }
+
+  function doNext() {
+    const q = data.queue;
+    if (q.pos + 1 < q.items.length) playQueueItem(q.pos + 1);
+  }
+
+  function doPlayPause() {
+    const q = data.queue;
+    if (isPlaying()) { send('pause'); return; }
+    if (q.pos < 0 || !q.items[q.pos]) { if (q.items.length) playQueueItem(0); else send('play'); return; }
+    // Resume where we are if we are still inside the current song; otherwise start it.
+    if (L.playlistNow(q.items, q.pos, castId, player.t) === q.pos) {
+      const it = q.items[q.pos];
+      target = { start: it.start, end: it.end, queuePos: q.pos, armed: true, since: Date.now() };
+      send('play');
+    } else {
+      playQueueItem(q.pos);
+    }
+  }
+
+  function transportView() {
+    const q = data.queue;
+    const b = (cls, title, onclick, ...kids) => h('button', { class: `tp ${cls}`, title, 'aria-label': title, onclick }, ...kids);
+    return h('div', { class: 'transport' },
+      b('prev', t('prev'), doPrev, icon('prev')),
+      b('pp', isPlaying() ? t('pause') : t('play'), doPlayPause, icon('play', 'ic i-play'), icon('pause', 'ic i-pause')),
+      b('next', t('next'), doNext, icon('next')));
   }
 
   function playlistsView() {
@@ -379,6 +431,15 @@
     const list = songs();
     const cur = player.ready ? L.songAt(list, player.t) : -1;
     root.querySelectorAll('li.song').forEach((li) => li.classList.toggle('playing', Number(li.dataset.i) === cur));
+    const q = data.queue;
+    const qNow = player.ready ? L.playlistNow(q.items, q.pos, castId, player.t) : -1;
+    root.querySelectorAll('.queue ol > li').forEach((li, i) => li.classList.toggle('nowp', i === qNow));
+    const panel = root.querySelector('.panel');
+    if (panel) panel.classList.toggle('is-playing', isPlaying());
+    const pp = root.querySelector('.tp.pp');
+    if (pp) { const lbl = isPlaying() ? t('pause') : t('play'); pp.title = lbl; pp.setAttribute('aria-label', lbl); }
+    const nx = root.querySelector('.tp.next');
+    if (nx) nx.disabled = !(q.pos + 1 < q.items.length);
   }
 
   const CSS = `
@@ -435,6 +496,26 @@
     li .name { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; cursor: pointer; padding: 4px 0; font-size: 12px; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mini { border: 0; background: transparent; cursor: pointer; padding: 2px 4px; font-size: 12px; color: inherit; flex: none; }
     .mini.danger { background: #dc2626; color: #fff; border-radius: 4px; }
+    .transport { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 8px 10px 4px; flex: none; border-top: 1px solid #eee; }
+    .tp { border: 0; background: transparent; color: #333; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+    .tp:hover { background: #fff3ee; } .tp:disabled { opacity: .3; cursor: default; background: transparent; }
+    .tp.pp { width: 44px; height: 44px; background: #ff5b2e; color: #fff; box-shadow: 0 2px 6px rgba(255,91,46,.4); }
+    .tp.pp:hover { background: #f04a1c; }
+    .ic { display: inline-flex; } .ic svg { width: 20px; height: 20px; fill: currentColor; } .tp.pp .ic svg { width: 22px; height: 22px; }
+    .tp.pp .i-pause { display: none; }
+    .is-playing .tp.pp .i-pause { display: inline-flex; } .is-playing .tp.pp .i-play { display: none; }
+    .sub3 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .np { display: none; align-items: center; gap: 3px; background: #ff5b2e; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px 1px 4px; border-radius: 999px; flex: none; letter-spacing: .02em; }
+    .song.playing .np { display: inline-flex; }
+    .npi { display: inline-flex; } .npi svg { width: 11px; height: 11px; fill: currentColor; }
+    .npq { display: none; width: 18px; margin-right: 4px; justify-content: flex-end; color: #ff5b2e; flex: none; }
+    .npq .npi svg { width: 13px; height: 13px; }
+    .queue li.nowp .num { display: none; } .queue li.nowp .npq { display: inline-flex; }
+    .queue li.nowp { background: #ffe4d9; } .queue li.nowp .title { color: #c2410c; }
+    .is-playing .eq rect { animation: scj-eq .9s ease-in-out infinite; transform-origin: 50% 100%; transform-box: fill-box; }
+    .is-playing .eq .b2 { animation-delay: -.3s; } .is-playing .eq .b3 { animation-delay: -.6s; }
+    @keyframes scj-eq { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+    @media (prefers-reduced-motion: reduce) { .is-playing .eq rect { animation: none; } }
     .hint { margin: 0; padding: 0 10px 8px; color: #777; font-size: 12px; }
     .plname { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; }
     footer { padding: 6px 10px; border-top: 1px solid #eee; color: #555; font-size: 12px; flex: none; }
@@ -452,6 +533,7 @@
       .song.playing, .queue li.cur, .saved li.cur { background: #4a2a1f; }
       .song .time { background: #1f1f1f; } .artist, .sub2, .hint { color: #aaa; }
       .btns button:not(.primary), .now, .addbtn { background: #333; color: #eee; } .form input, .plname { background: #2a2a2a; color: #eee; border-color: #444; }
+      .tp { color: #eee; } .tp:hover { background: #2a2220; } .transport { border-color: #333; } .queue li.nowp { background: #4a2a1f; } .queue li.nowp .title { color: #ffb39c; }
       .status:not(:empty) { background: #3a2a10; } footer { color: #bbb; } .left, .saved, footer, .form { border-color: #333; }
     }`;
 

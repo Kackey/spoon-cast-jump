@@ -122,3 +122,16 @@ test('reorder (drag and drop) keeps the current song', () => {
   assert.equal(L.reorder(a, 3, 0, 1), 3);
   assert.equal(L.reorder(a, 1, 2, 2), 1);
 });
+
+test('playlistNow / prevIndex', () => {
+  const items = [{ castId: '1', start: 10, end: 20 }, { castId: '2', start: 5 }];
+  assert.equal(L.playlistNow(items, 0, '1', 15), 0);
+  assert.equal(L.playlistNow(items, 0, '1', 25), -1);
+  assert.equal(L.playlistNow(items, 0, '2', 15), -1);
+  assert.equal(L.playlistNow(items, 1, '2', 999), 1);
+  assert.equal(L.playlistNow(items, -1, '1', 15), -1);
+  assert.equal(L.prevIndex(2, 50, 40), 2);   // 10 s in: restart
+  assert.equal(L.prevIndex(2, 41, 40), 1);   // just started: previous song
+  assert.equal(L.prevIndex(0, 41, 40), 0);
+  assert.equal(L.prevIndex(-1, 0, 0), 0);
+});

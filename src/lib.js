@@ -138,6 +138,25 @@
     return pos;
   }
 
+  /**
+   * Index of the playlist item that is playing now: the current item, if it
+   * belongs to this CAST and the playhead is inside it. Otherwise -1.
+   */
+  function playlistNow(items, pos, castId, t) {
+    const it = items[pos];
+    if (!it || it.castId !== castId || !Number.isFinite(t)) return -1;
+    if (t < it.start - 0.5) return -1;
+    if (it.end !== undefined && t >= it.end) return -1;
+    return pos;
+  }
+
+  /** "Previous" button: restart the song if more than 3 s in, else go back one. */
+  function prevIndex(pos, t, start) {
+    if (pos < 0) return 0;
+    if (Number.isFinite(t) && Number.isFinite(start) && t - start > 3) return pos;
+    return Math.max(0, pos - 1);
+  }
+
   /** Remove items[i] and return the adjusted current position. */
   function removeItem(items, pos, i) {
     if (i < 0 || i >= items.length) return pos;
@@ -190,7 +209,7 @@
     return out;
   }
 
-  const api = { SCHEMA, parseTime, formatTime, castIdFromPath, timeFromHash, normSong, normalizeData, resolveCast, songAt, endAction, exportData, moveItem, reorder, removeItem, normalizePlaylists, newId, sameItems };
+  const api = { SCHEMA, parseTime, formatTime, castIdFromPath, timeFromHash, normSong, normalizeData, resolveCast, songAt, endAction, exportData, moveItem, reorder, removeItem, playlistNow, prevIndex, normalizePlaylists, newId, sameItems };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SCJ = api;
 })(typeof self !== 'undefined' ? self : this);
