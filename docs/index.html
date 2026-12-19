@@ -89,6 +89,9 @@
   .addb { background: var(--o); color: #fff; border-radius: 6px; padding: 4px 12px; font-weight: 700; }
   .copy .u { font-size: 13px; word-break: break-all; }
   .copy { max-width: 100%; }
+  img.shot { display: block; max-width: 100%; height: auto; margin-top: 12px; border-radius: 10px; border: 1px solid #e8e2de; box-shadow: 0 4px 14px rgba(60,20,0,.08); background: #fff; }
+  .pair { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; } .pair img.shot { flex: 0 1 auto; min-width: 0; max-width: calc(50% - 6px); }
+  .lives2 { margin: 0 0 6px; padding-left: 20px; color: var(--mute); font-size: 15px; } .lives2 a { overflow-wrap: anywhere; }
   .faq { max-width: 760px; margin: 0 auto; }
   details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
   summary { font-weight: 700; cursor: pointer; }
@@ -103,6 +106,8 @@
   body.has-store .store-only { display: revert; } body.has-store .zip-only { display: none; }
 
   @media (max-width: 760px) {
+    .st { grid-template-columns: 1fr; gap: 8px; padding: 16px; } .st .n { width: 40px; height: 40px; font-size: 18px; }
+    .pair img.shot { max-width: 100%; }
     .hero { grid-template-columns: 1fr; padding-top: 16px; }
     .feats { grid-template-columns: 1fr; }
   }
@@ -181,26 +186,31 @@
       <div class="st"><div class="n">1</div><div>
         <h3 data-t="s1h"></h3><p data-t="s1p"></p>
         <a class="dl" href="spoon-cast-jump.zip" download style="font-size:15px;padding:10px 20px"><span data-t="dlBtn"></span></a>
+        <img class="shot" src="img/guide/install-1-download.webp" width="530" height="220" loading="lazy" data-alt="alt1" alt="">
       </div></div>
       <div class="st"><div class="n">2</div><div>
         <h3 data-t="s2h"></h3><p data-t="s2p"></p>
-        <div class="ill"><span class="folder">📁</span><b>spoon-cast-jump</b></div>
+        <img class="shot" src="img/guide/install-2-folder.webp" width="440" height="220" loading="lazy" data-alt="alt2" alt="">
         <div class="warn" data-t="s2w"></div>
       </div></div>
       <div class="st"><div class="n">3</div><div>
         <h3 data-t="s3h"></h3><p data-t="s3p"></p>
         <div class="copy"><span>chrome://extensions</span><button data-copy="chrome://extensions" data-t="copy"></button></div>
+        <img class="shot" src="img/guide/install-3-address.webp" width="630" height="179" loading="lazy" data-alt="alt3" alt="">
       </div></div>
       <div class="st"><div class="n">4</div><div>
         <h3 data-t="s4h"></h3><p data-t="s4p"></p>
-        <div class="ill"><span data-t="devMode"></span><span class="toggle ring"></span></div>
+        <img class="shot" src="img/guide/install-4-devmode.webp" width="540" height="110" loading="lazy" data-alt="alt4" alt="">
       </div></div>
       <div class="st"><div class="n">5</div><div>
         <h3 data-t="s5h"></h3><p data-t="s5p"></p>
-        <div class="ill"><span class="chbtn ring" data-t="loadBtn"></span><span>→ 📁 spoon-cast-jump</span></div>
+        <img class="shot" src="img/guide/install-5-load.webp" width="760" height="130" loading="lazy" data-alt="alt5" alt="">
       </div></div>
       <div class="st"><div class="n">✓</div><div>
         <h3 data-t="s6h"></h3><p data-t="s6p"></p>
+        <img class="shot" src="img/guide/install-6-card.webp" width="650" height="335" loading="lazy" data-alt="alt6" alt="">
+        <p data-t="s6p2" style="margin-top:14px"></p>
+        <img class="shot" src="img/guide/install-7-welcome.webp" width="800" height="602" loading="lazy" data-alt="alt7" alt="">
       </div></div>
     </div>
   </div>
@@ -219,7 +229,7 @@
           <li data-t="ld2"></li>
           <li data-t="ld3"></li>
         </ol>
-        <div class="ill wide"><span class="field">https://…/setlists.json</span><span class="addb" data-t="addBtn"></span></div>
+        <img class="shot" src="img/guide/songs-a-options.webp" width="800" height="217" loading="lazy" data-alt="altA" alt="">
         <p style="margin-top:14px" data-t="aEx"></p>
         <div class="copy"><span class="u">https://kackey.github.io/spoon-setlists/25-san.json</span><button data-copy="https://kackey.github.io/spoon-setlists/25-san.json" data-t="copy"></button></div>
         <div class="warn" data-t="aW"></div>
@@ -229,6 +239,48 @@
       </div></div>
       <div class="st"><div class="n">C</div><div>
         <h3 data-t="cH"></h3><p data-t="cP"></p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="how" id="use">
+  <div class="wrap">
+    <h2 data-t="useH"></h2>
+    <p class="sub" data-t="useP"></p>
+    <div class="steps">
+      <div class="st"><div class="n">1</div><div>
+        <h3 data-t="u1h"></h3><p data-t="u1p"></p>
+        <ul class="lives2" data-t="u1lives"></ul>
+        <img class="shot" src="img/guide/use-1-page.webp" width="800" height="530" loading="lazy" data-alt="altU1" alt="">
+      </div></div>
+      <div class="st"><div class="n">2</div><div>
+        <h3 data-t="u2h"></h3><p data-t="u2p"></p>
+        <img class="shot" src="img/guide/use-2-play.webp" width="658" height="442" loading="lazy" data-alt="altU2" alt="">
+      </div></div>
+      <div class="st"><div class="n">3</div><div>
+        <h3 data-t="u3h"></h3><p data-t="u3p"></p>
+        <img class="shot" src="img/guide/use-3-jump.webp" width="749" height="668" loading="lazy" data-alt="altU3" alt="">
+      </div></div>
+      <div class="st"><div class="n">4</div><div>
+        <h3 data-t="u4h"></h3><p data-t="u4p"></p>
+        <img class="shot" src="img/guide/use-4-add.webp" width="749" height="668" loading="lazy" data-alt="altU4" alt="">
+      </div></div>
+      <div class="st"><div class="n">5</div><div>
+        <h3 data-t="u5h"></h3><p data-t="u5p"></p>
+        <img class="shot" src="img/guide/use-5-play.webp" width="749" height="668" loading="lazy" data-alt="altU5" alt="">
+      </div></div>
+      <div class="st"><div class="n">6</div><div>
+        <h3 data-t="u6h"></h3><p data-t="u6p"></p>
+        <div class="pair"><img class="shot" src="img/guide/use-6-save.webp" width="357" height="668" loading="lazy" data-alt="altU6a" alt=""><img class="shot" src="img/guide/use-6-saved.webp" width="357" height="668" loading="lazy" data-alt="altU6b" alt=""></div>
+      </div></div>
+      <div class="st"><div class="n">7</div><div>
+        <h3 data-t="u7h"></h3><p data-t="u7p"></p>
+        <img class="shot" src="img/guide/use-7-link.webp" width="749" height="668" loading="lazy" data-alt="altU7" alt="">
+      </div></div>
+      <div class="st"><div class="n">8</div><div>
+        <h3 data-t="u8h"></h3><p data-t="u8p"></p>
+        <div class="pair"><img class="shot" src="img/guide/use-8-header.webp" width="447" height="76" loading="lazy" data-alt="altU8a" alt=""><img class="shot" src="img/guide/use-8-pill.webp" width="349" height="134" loading="lazy" data-alt="altU8b" alt=""></div>
       </div></div>
     </div>
   </div>
@@ -279,7 +331,7 @@ const T = {
     devMode: 'デベロッパー モード',
     s5h: '「パッケージ化されていない拡張機能を読み込む」', s5p: '左上に出たボタンを押して、手順2の「spoon-cast-jump」フォルダを選びます（フォルダを開かず、選ぶだけ）。',
     loadBtn: 'パッケージ化されていない拡張機能を読み込む',
-    s6h: 'できあがり！', s6p: '「ようこそ」ページが開きます。そこのボタンでサンプルのセトリを入れて、お試しのLIVEで遊んでみてください。ツールバーのパズルのアイコンからピン留めしておくと便利です。',
+    s6h: 'できあがり！', s6p: '拡張機能の一覧に「Spoon Cast Jump」が出ていれば成功です。ツールバーのパズルのアイコンからピン留めしておくと便利です。',
     trial: '🧪 <b>試験公開中</b>：いま曲リストが用意されているのは、<b>25さんのLIVE 2回分だけ</b>です（2026/11/25「いい25の日 弾き語りLIVE」、12/17「昼 ヨルシカ縛り」）。ほかのLIVEは、自分で曲を登録すれば使えます。対応するLIVEは順次追加予定です。',
     trial2: '🧪 <b>試験公開中</b>：公開しているセトリデータは、いまのところ<b>25さんのLIVE 2回分だけ</b>です。<ul class=\"lives\"><li>2026/11/25「いい25の日 弾き語りLIVE」：<a href=\"https://www.spooncast.net/jp/cast/7059213\" target=\"_blank\" rel=\"noopener\">https://www.spooncast.net/jp/cast/7059213</a></li><li>2026/12/17「昼 ヨルシカ縛り」：<a href=\"https://www.spooncast.net/jp/cast/7082989\" target=\"_blank\" rel=\"noopener\">https://www.spooncast.net/jp/cast/7082989</a></li></ul>対応するLIVEは順次追加予定です。それ以外のLIVEは、B・Cの方法でデータを用意できます。',
     ldH: '曲リストを読み込む', ldP: '曲リストは「セトリデータ」から作られます。用意のしかたは3通りです。',
@@ -292,6 +344,28 @@ const T = {
     aW: '購読データは自動では更新されません。新しいLIVEが追加されたら、設定ページでそのURLの「再読み込み」を押すと最新になります。',
     bH: 'JSONファイルを読み込む', bP: '友だちから受け取ったセトリのJSONファイルは、設定ページの「自分のデータ」→「JSONを読み込む」で取り込めます。保存したプレイリストもいっしょに入ります。反対に「JSONを書き出す」で、自分のデータをバックアップしたり人に渡したりできます。',
     cH: '自分で登録する', cP: '曲リストが出ないCASTでは、パネルの ✎ →「＋ 曲を追加」で登録できます。再生しながら「今」を押すと、開始・終了の時刻が入ります。自分で登録・編集したデータは、購読データより優先されます。',
+    s6p2: '同時に「ようこそ」ページが開きます。「サンプルのセトリを購読する」を押すと、曲リストの準備は完了です（別のセトリを入れたいときは、下の「曲リストを読み込む」へ）。',
+    alt1: 'サイトの「無料でダウンロード」ボタン', alt2: 'ZIPを開くと spoon-cast-jump フォルダができる', alt3: 'Chromeのアドレスバーに chrome://extensions と入力したところ',
+    alt4: '拡張機能ページ右上のデベロッパーモードのスイッチ', alt5: '「パッケージ化されていない拡張機能を読み込む」ボタン', alt6: '拡張機能の一覧に Spoon Cast Jump が出たところ',
+    alt7: 'ようこそページでサンプルのセトリを購読したところ', altA: '設定ページの購読URLの欄と、追加された購読データ',
+    useH: '使い方：対応LIVEのページで', useP: '曲リストを入れたら、あとはLIVEのページを開くだけ。パネルの操作をひとつずつ紹介します。',
+    u1h: '対応LIVEのCASTページを開く', u1p: 'いま曲リストがあるのは次の2つです。ページを開くと、右下に「♪ 曲リスト」パネルが出ます。はじめての方には「はじめての方へ」の案内も出ます（「わかった」で閉じます）。',
+    u1lives: '<li>2026/11/25「いい25の日 弾き語りLIVE」：<a href=\"https://www.spooncast.net/jp/cast/7059213\" target=\"_blank\" rel=\"noopener\">https://www.spooncast.net/jp/cast/7059213</a></li><li>2026/12/17「昼 ヨルシカ縛り」：<a href=\"https://www.spooncast.net/jp/cast/7082989\" target=\"_blank\" rel=\"noopener\">https://www.spooncast.net/jp/cast/7082989</a></li>',
+    altU1: 'SpoonのCASTページの右下に、曲リストのパネルが出たところ',
+    u2h: 'Spoonのプレイヤーの ▶ を一度押す', u2p: 'ブラウザの決まりで、最初の1回だけはSpoonのプレイヤーで再生を始める必要があります。パネルに「プレイヤーの再生ボタンを一度押すと…」と出ているときは、まずここを押してください。',
+    altU2: 'Spoonのプレイヤーの再生ボタン',
+    u3h: '曲の時刻をクリック → その曲の頭へジャンプ', u3p: '左の曲リストで時刻（または曲名）をクリックすると、その曲の頭から再生されます。再生中の曲には「Now playing」の目印が付きます。曲リストから選んだ曲は、終わってもそのままLIVEの続きが流れます。',
+    altU3: '曲リストの時刻ボタンと、Now playing の目印',
+    u4h: '＋ で聞きたい曲をプレイリストに並べる', u4p: '曲の右の ＋ を押すと、右側のプレイリストに追加されます。別の日のLIVEの曲もまぜられます（紫の「#番号」が付いた曲）。≡ をドラッグすると並べ替え、× で外せます。',
+    altU4: '＋ボタンと、曲が3つ並んだプレイリスト',
+    u5h: 'プレイリストを再生する', u5p: 'プレイリストの曲名をクリックすると、そこから再生します。プレイリストの曲は、終わると自動で次の曲へ進みます。次が別の日のLIVEの曲なら、そのページへ自動で移って続きを再生します。下のボタンは ⏮ 前の曲（曲の途中なら頭から）／ ⏯ 再生・一時停止 ／ ⏭ 次の曲 ／ 🔁 ループ（押すたびに「なし → 全体 → 1曲だけ」）。',
+    altU5: 'プレイリストの再生ボタン類と、再生中の曲',
+    u6h: '名前を付けて保存する', u6p: '「名前を付けて保存」を押して名前を入れ、「保存」。下の「保存したプレイリスト」に入ります。▶ ですぐ再生、✎ で読み込んで編集、🗑 で削除。編集したあとは「上書き保存」か「別名で保存」で残せます。',
+    altU6a: 'プレイリストに名前を入れているところ', altU6b: '保存したプレイリストの一覧',
+    u7h: 'その曲から始まるリンクを共有する', u7p: '曲の左の 🔗 を押すと、その曲の頭から始まるリンクがコピーされます。拡張を入れている人がそのリンクを開くと、同じ曲の頭から聞けます。',
+    altU7: '曲リストの左端のリンクボタン',
+    u8h: 'パネルを小さくする・案内をもう一度見る', u8p: '右上の – でパネルを小さくでき、右下の「♪ 曲」を押すと元に戻ります。? を押すと「はじめての方へ」の案内がまた出ます。⚙ は設定ページ、✎ は曲リストの編集です。',
+    altU8a: 'パネル上部の ? と – のボタン', altU8b: '小さくしたパネル（♪ 曲）',
     faqH: 'よくある質問',
     q1: '安全ですか？', a1: 'Spoon非公式の拡張ですが、やっていることは「再生位置を動かす」だけです。音声のダウンロードや保存はせず、データはすべてあなたのブラウザの中だけに保存されます。中身（ソースコード）もすべて公開しています。',
     q2: 'スマホでも使えますか？', a2: 'いまはパソコンのChrome（とEdge）だけです。スマホのSpoonアプリやスマホのブラウザでは使えません。',
@@ -323,7 +397,7 @@ const T = {
     devMode: 'Developer mode',
     s5h: 'Click “Load unpacked”', s5p: 'Press the new button at the top left and choose the “spoon-cast-jump” folder from step 2 (select it, don\u2019t open it).',
     loadBtn: 'Load unpacked',
-    s6h: 'Done!', s6p: 'A welcome page opens. Add the sample setlists there with one click and try a sample LIVE. Pin the extension from the puzzle icon in the toolbar for easy access.',
+    s6h: 'Done!', s6p: 'If “Spoon Cast Jump” shows up in the list of extensions, you\u2019re done. Pin it from the puzzle icon in the toolbar for easy access.',
     trial: '🧪 <b>Trial release</b>: song lists are currently available <b>only for two of 25-san\u2019s LIVEs</b> (Nov 25 and Dec 17, 2026). For any other LIVE, you can register the songs yourself. More LIVEs are on the way.',
     trial2: '🧪 <b>Trial release</b>: the only published setlist data so far covers <b>two of 25-san\u2019s LIVEs</b>:<ul class=\"lives\"><li>Nov 25, 2026 “いい25の日 弾き語りLIVE”: <a href=\"https://www.spooncast.net/jp/cast/7059213\" target=\"_blank\" rel=\"noopener\">https://www.spooncast.net/jp/cast/7059213</a></li><li>Dec 17, 2026 “昼 ヨルシカ縛り”: <a href=\"https://www.spooncast.net/jp/cast/7082989\" target=\"_blank\" rel=\"noopener\">https://www.spooncast.net/jp/cast/7082989</a></li></ul> More LIVEs will be added over time. For other LIVEs, use method B or C.',
     ldH: 'Loading song lists', ldP: 'Song lists come from “setlist data”. There are three ways to get it.',
@@ -336,6 +410,28 @@ const T = {
     aW: 'Subscriptions don\u2019t update on their own. When new LIVEs are added, press “Reload” for that URL on the settings page.',
     bH: 'Import a JSON file', bP: 'Got a setlist JSON file from a friend? Use “My data” → “Import JSON” on the settings page. Saved playlists come along too. “Export JSON” backs up your own data or lets you pass it on.',
     cH: 'Register songs yourself', cP: 'For a CAST with no song list, use ✎ → “+ Add song” in the panel. Press “Now” while listening to fill in start and end times. Your own data takes priority over subscriptions.',
+    s6p2: 'A welcome page opens at the same time. Press “Subscribe to the sample setlists” and the song lists are ready (to add other setlists, see “Loading song lists” below).',
+    alt1: 'The “Download free” button on this site', alt2: 'Opening the ZIP gives a spoon-cast-jump folder', alt3: 'chrome://extensions typed into Chrome\u2019s address bar',
+    alt4: 'The Developer mode switch at the top right of the extensions page', alt5: 'The “Load unpacked” button', alt6: 'Spoon Cast Jump in the list of extensions',
+    alt7: 'The welcome page after subscribing to the sample', altA: 'The subscription box on the settings page and an added subscription',
+    useH: 'How to use it on a supported LIVE page', useP: 'Once the song lists are in, just open the LIVE\u2019s page. Here is the panel, one control at a time. (Screenshots show the Japanese UI.)',
+    u1h: 'Open a supported LIVE\u2019s CAST page', u1p: 'Song lists currently exist for these two. Open one and the “♪ Songs” panel appears at the bottom right, with a quick-start note the first time (close it with “Got it”).',
+    u1lives: '<li>Nov 25, 2026 “いい25の日 弾き語りLIVE”: <a href=\"https://www.spooncast.net/jp/cast/7059213\" target=\"_blank\" rel=\"noopener\">https://www.spooncast.net/jp/cast/7059213</a></li><li>Dec 17, 2026 “昼 ヨルシカ縛り”: <a href=\"https://www.spooncast.net/jp/cast/7082989\" target=\"_blank\" rel=\"noopener\">https://www.spooncast.net/jp/cast/7082989</a></li>',
+    altU1: 'The song list panel at the bottom right of a Spoon CAST page',
+    u2h: 'Press ▶ on Spoon\u2019s player once', u2p: 'Browsers require playback to start from Spoon\u2019s own player the first time. If the panel says “Press the player\u2019s play button once…”, press it here first.',
+    altU2: 'Spoon\u2019s play button',
+    u3h: 'Click a song\u2019s time to jump to it', u3p: 'Click a time (or title) in the song list on the left and playback starts at that song, marked “Now playing”. A song picked from the song list keeps playing into the rest of the LIVE.',
+    altU3: 'A time button in the song list and the Now playing mark',
+    u4h: 'Line songs up with +', u4p: 'Press + next to a song to add it to the playlist on the right. Songs from other days\u2019 LIVEs can be mixed in (shown with a purple “#number”). Drag ≡ to reorder; × removes a song.',
+    altU4: 'The + button and a playlist with three songs',
+    u5h: 'Play the playlist', u5p: 'Click a title in the playlist to play from there. Playlist songs move on to the next one by themselves; if the next song is from another LIVE, its page opens and playback continues. Buttons: ⏮ previous (or restart) / ⏯ play–pause / ⏭ next / 🔁 repeat (off → whole playlist → one song).',
+    altU5: 'Playlist controls and the song now playing',
+    u6h: 'Save it by name', u6p: 'Press “Save as…”, type a name and press “Save”. It appears under “Saved playlists”: ▶ plays it, ✎ opens it for editing, 🗑 deletes it. After editing, use “Save” or “Save as new”.',
+    altU6a: 'Typing a name for the playlist', altU6b: 'The saved playlists list',
+    u7h: 'Share a link that starts at a song', u7p: 'Press 🔗 to the left of a song to copy a link that starts at that song. Anyone with the extension who opens it starts right there.',
+    altU7: 'The link buttons at the left of the song list',
+    u8h: 'Shrink the panel or see the tips again', u8p: '– at the top right shrinks the panel; press “♪ Songs” at the bottom right to bring it back. ? shows the quick-start tips again. ⚙ opens settings and ✎ edits the song list.',
+    altU8a: 'The ? and – buttons at the top of the panel', altU8b: 'The shrunk panel (♪ Songs)',
     faqH: 'FAQ',
     q1: 'Is it safe?', a1: 'It\u2019s unofficial, and all it does is move the playback position. It never downloads or stores audio, and everything stays inside your browser. All of the source code is public.',
     q2: 'Does it work on phones?', a2: 'Not yet: Chrome (and Edge) on a computer only. It doesn\u2019t work in the Spoon app or mobile browsers.',
@@ -358,6 +454,7 @@ function apply() {
   const d = T[lang];
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach((el) => { const v = d[el.dataset.t]; if (v !== undefined) el.innerHTML = v; });
+  document.querySelectorAll('img[data-alt]').forEach((el) => { el.alt = d[el.dataset.alt] || ''; });
   document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
   const v = document.getElementById('promo'); const want = `media/promo-${lang}.mp4`; if (!v.getAttribute('src').endsWith(want)) v.setAttribute('src', want);
   document.getElementById('ver').textContent = ver ? `· ${d.ver} ${ver}` : '';
@@ -377,6 +474,8 @@ document.getElementById('phCopy').onclick = async (e) => {
     await navigator.clipboard.writeText(url); e.target.textContent = T[lang].phCopied; setTimeout(apply, 1500);
   } catch (err) {}
 };
+
+document.querySelectorAll('img.shot').forEach((i) => { i.style.cursor = 'zoom-in'; i.onclick = () => window.open(i.src, '_blank', 'noopener'); });
 
 if (STORE_URL) { document.body.classList.add('has-store'); document.getElementById('storeTop').href = STORE_URL; }
 
