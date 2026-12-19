@@ -5,7 +5,26 @@
 
   const L = self.SCJ;
   const TAG = '__scj';
-  const store = chrome.storage.local;
+  // After the extension is reloaded or updated, this copy of the script keeps
+  // running in tabs that were already open, but chrome.* calls then throw
+  // "Extension context invalidated". Detect that and shut this copy down quietly.
+  let dead = false;
+  const timers = [];
+  const alive = () => { try { return !dead && !!(chrome.runtime && chrome.runtime.id); } catch (e) { return false; } };
+  function shutdown() {
+    if (dead) return;
+    dead = true;
+    timers.forEach(clearInterval);
+    window.removeEventListener('message', onMessage);
+    window.removeEventListener('hashchange', onHash);
+    try { host.remove(); } catch (e) { /* already gone */ }
+  }
+  // Safe wrappers around chrome.storage.local: never throw, resolve to {} when the context is gone.
+  const store = {
+    async get(keys) { if (!alive()) { shutdown(); return {}; } try { return await chrome.storage.local.get(keys); } catch (e) { shutdown(); return {}; } },
+    async set(obj) { if (!alive()) { shutdown(); return; } try { await chrome.storage.local.set(obj); } catch (e) { shutdown(); } },
+    async remove(keys) { if (!alive()) { shutdown(); return; } try { await chrome.storage.local.remove(keys); } catch (e) { shutdown(); } }
+  };
 
   // ---------- state ----------
   let data = { own: {}, sources: [], queue: { items: [], pos: -1 }, playlists: [], settings: { mode: 'stop', lang: 'auto', collapsed: false } };
@@ -34,7 +53,7 @@
   const save = (key) => store.set({ [key]: data[key] });
 
   chrome.storage.onChanged.addListener(async (changes, area) => {
-    if (area !== 'local') return;
+    if (area !== 'local' || !alive()) return;
     await load();
     resolve();
     render();
@@ -88,10 +107,12 @@
     renderProgress();
   }
 
-  window.addEventListener('message', (e) => {
+  function onMessage(e) {
     if (e.source !== window || !e.data || e.data[TAG] !== 'state') return;
+    if (!alive()) { shutdown(); return; }
     onState(e.data);
-  });
+  }
+  window.addEventListener('message', onMessage);
 
   // ---------- data edits ----------
   function ensureOwn() {
@@ -386,6 +407,7 @@
   const SCROLLERS = ['.songs', '.queue ol', '.saved ul'];
 
   function render() {
+    if (dead) return;
     const keep = SCROLLERS.map((sel) => { const el = root.querySelector(sel); return el ? el.scrollTop : 0; });
     root.textContent = '';
     root.append(h('style', {}, CSS));
@@ -406,7 +428,7 @@
         h('span', { class: 'sub' }, fromLabel),
         h('span', { class: 'grow' }),
         h('button', { title: editing ? t('done') : (resolved && resolved.from !== 'own' ? t('editCopy') : t('edit')), onclick: () => { editing = !editing; form = null; render(); } }, editing ? t('done') : '✎'),
-        h('button', { title: t('settings'), onclick: () => chrome.runtime.sendMessage({ op: 'options' }) }, '⚙'),
+        h('button', { title: t('settings'), onclick: () => { if (!alive()) { shutdown(); return; } chrome.runtime.sendMessage({ op: 'options' }).catch(() => {}); } }, '⚙'),
         h('button', { title: t('collapse'), onclick: () => { data.settings.collapsed = true; save('settings'); } }, '–')),
       h('div', { class: 'status' }),
       h('div', { class: 'body' },
@@ -574,10 +596,15 @@
     await load();
     await onRoute();
     let last = location.href;
-    setInterval(() => { if (location.href !== last) { last = location.href; onRoute(); } }, 500);
-    window.addEventListener('hashchange', () => {
-      const ht = L.timeFromHash(location.hash);
-      if (castId && ht !== null) jumpTo({ start: ht });
-    });
+    timers.push(setInterval(() => {
+      if (!alive()) { shutdown(); return; }
+      if (location.href !== last) { last = location.href; onRoute(); }
+    }, 500));
+    window.addEventListener('hashchange', onHash);
   })();
+
+  function onHash() {
+    const ht = L.timeFromHash(location.hash);
+    if (castId && ht !== null) jumpTo({ start: ht });
+  }
 })();
