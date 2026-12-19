@@ -19,8 +19,7 @@
   let blocked = false;
   let plForm = null;          // { mode: 'new'|'rename', name } while naming a playlist
   let confirmDel = null;      // playlist id waiting for a second click
-  let openQ = true, openPl = false;
-
+  
   const send = (op, extra = {}) => window.postMessage({ [TAG]: 'cmd', op, ...extra }, '*');
 
   async function load() {
@@ -211,7 +210,6 @@
 
   function loadPlaylist(p, play) {
     data.queue = { items: clone(p.items), pos: -1, playlistId: p.id };
-    openQ = true;
     if (play && p.items.length) { playQueueItem(0); return; }
     save('queue');
     alertMsg(t('plLoaded'));
@@ -225,12 +223,56 @@
     store.set({ playlists: data.playlists, queue: data.queue }).then(() => alertMsg(t('plDeleted')));
   }
 
+  // Drag a song by its "≡" grip to a new place. Pointer events work with mouse, pen and touch.
+  function startDrag(e, from) {
+    e.preventDefault();
+    const grip = e.currentTarget;
+    const ol = grip.closest('ol');
+    const lis = [...ol.children];
+    const li = lis[from];
+    let to = from;
+    li.classList.add('dragging');
+    grip.setPointerCapture(e.pointerId);
+    const mark = () => {
+      lis.forEach((x) => x.classList.remove('drop-before', 'drop-after'));
+      if (to === from) return;
+      if (to > from) lis[to].classList.add('drop-after'); else lis[to].classList.add('drop-before');
+    };
+    const move = (ev) => {
+      const y = ev.clientY;
+      const r = ol.getBoundingClientRect();
+      if (y < r.top + 24) ol.scrollTop -= 10; else if (y > r.bottom - 24) ol.scrollTop += 10;
+      let ins = lis.length; // insertion slot among the original rows
+      for (let k = 0; k < lis.length; k++) {
+        const b = lis[k].getBoundingClientRect();
+        if (y < b.top + b.height / 2) { ins = k; break; }
+      }
+      to = Math.max(0, Math.min(lis.length - 1, ins > from ? ins - 1 : ins));
+      mark();
+    };
+    const done = (ev) => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', done);
+      grip.removeEventListener('pointercancel', done);
+      li.classList.remove('dragging');
+      lis.forEach((x) => x.classList.remove('drop-before', 'drop-after'));
+      if (ev.type === 'pointerup' && to !== from) {
+        data.queue.pos = L.reorder(data.queue.items, data.queue.pos, from, to);
+        save('queue');
+      }
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', done);
+    grip.addEventListener('pointercancel', done);
+  }
+
   function queueView() {
     const q = data.queue;
     const cur = loadedFrom();
     const dirty = cur && !L.sameItems(cur.items, q.items);
-    const head = `${t('queue')} (${q.items.length})${cur ? ` · ${cur.name}${dirty ? ` (${t('unsaved')})` : ''}` : ''}`;
-    const box = h('details', { class: 'queue', open: openQ, ontoggle: (e) => { openQ = e.target.open; } }, h('summary', {}, head));
+    const box = h('section', { class: 'queue' },
+      h('h3', {}, `${t('queue')} (${q.items.length})`,
+        cur ? h('span', { class: 'sub2' }, ` · ${cur.name}${dirty ? ` (${t('unsaved')})` : ''}`) : null));
     if (!q.items.length) {
       box.append(h('p', { class: 'hint' }, t('upNextEmpty')));
       return box;
@@ -238,19 +280,28 @@
     const setPos = (p) => { q.pos = p; save('queue'); };
     box.append(h('ol', {}, q.items.map((it, i) =>
       h('li', { class: i === q.pos ? 'cur' : '' },
+        h('button', { class: 'grip', title: t('drag'), 'aria-label': t('drag'),
+          onpointerdown: (e) => startDrag(e, i),
+          onkeydown: (e) => {
+            const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+            if (!d) return;
+            e.preventDefault();
+            const j = i + d;
+            if (j < 0 || j >= q.items.length) return;
+            setPos(L.reorder(q.items, q.pos, i, j));
+            setTimeout(() => { const g = root.querySelectorAll('.queue .grip')[j]; if (g) g.focus(); }, 50);
+          } }, '≡'),
         h('span', { class: 'num' }, String(i + 1)),
         h('button', { class: 'name', onclick: () => playQueueItem(i) },
           h('span', { class: 'title' }, it.title),
-          h('span', { class: 'artist' }, ` ${it.artist ? '/ ' + it.artist : ''}${it.castId !== castId ? ' · #' + it.castId : ''}`)),
-        h('button', { class: 'mini', title: t('up'), disabled: i === 0, onclick: () => setPos(L.moveItem(q.items, q.pos, i, -1)) }, '↑'),
-        h('button', { class: 'mini', title: t('down'), disabled: i === q.items.length - 1, onclick: () => setPos(L.moveItem(q.items, q.pos, i, 1)) }, '↓'),
+          h('span', { class: 'artist' }, `${it.artist ? ' / ' + it.artist : ''}${it.castId !== castId ? ' · #' + it.castId : ''}`)),
         h('button', { class: 'mini', title: t('remove'), onclick: () => setPos(L.removeItem(q.items, q.pos, i)) }, '×')))));
     box.append(h('div', { class: 'btns' },
       h('button', { class: 'primary', onclick: () => playQueueItem(q.pos + 1 < q.items.length && q.pos >= 0 ? q.pos + 1 : 0) }, t('playQueue')),
       h('button', { onclick: () => { data.queue = { items: [], pos: -1 }; plForm = null; save('queue'); } }, t('clear'))));
     if (plForm) {
       box.append(h('div', { class: 'btns' },
-        h('input', { class: 'plname', value: plForm.name, placeholder: t('plName'), oninput: (e) => { plForm.name = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') savePlaylist(true); e.stopPropagation(); } }),
+        h('input', { class: 'plname', value: plForm.name, placeholder: t('plName'), oninput: (e) => { plForm.name = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') savePlaylist(true); } }),
         h('button', { class: 'primary', onclick: () => savePlaylist(true) }, t('save')),
         h('button', { onclick: () => { plForm = null; render(); } }, t('cancel'))));
     } else {
@@ -262,19 +313,19 @@
   }
 
   function playlistsView() {
-    if (!data.playlists.length) return null;
-    return h('details', { class: 'queue saved', open: openPl, ontoggle: (e) => { openPl = e.target.open; } },
-      h('summary', {}, `${t('playlists')} (${data.playlists.length})`),
-      h('ul', {}, data.playlists.map((p) =>
-        h('li', { class: data.queue.playlistId === p.id ? 'cur' : '' },
-          h('button', { class: 'name', title: t('plPlay'), onclick: () => loadPlaylist(p, true) },
-            h('span', { class: 'title' }, p.name),
-            h('span', { class: 'artist' }, ` ${p.items.length}${t('songsUnit')}`)),
-          h('button', { class: 'mini', title: t('plPlay'), onclick: () => loadPlaylist(p, true) }, '▶'),
-          h('button', { class: 'mini', title: t('plEdit'), onclick: () => loadPlaylist(p, false) }, '✎'),
-          confirmDel === p.id
-            ? h('button', { class: 'mini danger', onclick: () => deletePlaylist(p) }, t('plDeleteQ'))
-            : h('button', { class: 'mini', title: t('remove'), onclick: () => deletePlaylist(p) }, '🗑')))));
+    const box = h('section', { class: 'saved' }, h('h3', {}, `${t('playlists')} (${data.playlists.length})`));
+    if (!data.playlists.length) { box.append(h('p', { class: 'hint' }, t('plNone'))); return box; }
+    box.append(h('ul', {}, data.playlists.map((p) =>
+      h('li', { class: data.queue.playlistId === p.id ? 'cur' : '' },
+        h('button', { class: 'name', title: t('plPlay'), onclick: () => loadPlaylist(p, true) },
+          h('span', { class: 'title' }, p.name),
+          h('span', { class: 'artist' }, ` ${p.items.length}${t('songsUnit')}`)),
+        h('button', { class: 'mini', title: t('plPlay'), onclick: () => loadPlaylist(p, true) }, '▶'),
+        h('button', { class: 'mini', title: t('plEdit'), onclick: () => loadPlaylist(p, false) }, '✎'),
+        confirmDel === p.id
+          ? h('button', { class: 'mini danger', onclick: () => deletePlaylist(p) }, t('plDeleteQ'))
+          : h('button', { class: 'mini', title: t('remove'), onclick: () => deletePlaylist(p) }, '🗑')))));
+    return box;
   }
 
   function render() {
@@ -300,10 +351,13 @@
         h('button', { title: t('settings'), onclick: () => chrome.runtime.sendMessage({ op: 'options' }) }, '⚙'),
         h('button', { title: t('collapse'), onclick: () => { data.settings.collapsed = true; save('settings'); } }, '–')),
       h('div', { class: 'status' }),
-      list.length ? h('ul', { class: 'songs' }, list.map(songRow)) : h('p', { class: 'empty' }, t('noSongs')),
-      editing ? (form ? formView() : h('button', { class: 'addbtn', onclick: () => { form = { idx: null, title: '', artist: '', start: L.formatTime(player.t), end: '' }; render(); } }, `＋ ${t('addSong')}`)) : null,
-      queueView(),
-      playlistsView(),
+      h('div', { class: 'body' },
+        h('div', { class: 'col left' },
+          list.length ? h('ul', { class: 'songs' }, list.map(songRow)) : h('p', { class: 'empty' }, t('noSongs')),
+          editing ? (form ? formView() : h('button', { class: 'addbtn', onclick: () => { form = { idx: null, title: '', artist: '', start: L.formatTime(player.t), end: '' }; render(); } }, `＋ ${t('addSong')}`)) : null),
+        h('div', { class: 'col right' },
+          queueView(),
+          playlistsView())),
       h('footer', {},
         h('label', {}, `${t('atEnd')}: `,
           h('select', { onchange: (e) => { data.settings.mode = e.target.value; save('settings'); } },
@@ -332,13 +386,17 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif; }
     .pill, .panel { position: fixed; right: 16px; bottom: 16px; z-index: 2147483646; }
     .pill { background: #ff5b2e; color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
-    .panel { width: 320px; max-height: 70vh; display: flex; flex-direction: column; background: #fff; color: #222; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.25); font-size: 13px; overflow: hidden; }
-    header { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #ff5b2e; color: #fff; }
+    .panel { width: min(720px, calc(100vw - 32px)); height: min(78vh, 640px); display: flex; flex-direction: column; background: #fff; color: #222; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.25); font-size: 13px; overflow: hidden; }
+    header { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #ff5b2e; color: #fff; flex: none; }
     header button { background: transparent; color: #fff; border: 0; cursor: pointer; font-size: 14px; padding: 2px 4px; }
     .sub { font-size: 11px; opacity: .85; } .grow { flex: 1; }
-    .status { color: #b45309; font-size: 12px; padding: 0 10px; }
+    .status { color: #b45309; font-size: 12px; padding: 0 10px; flex: none; }
     .status:not(:empty) { padding: 6px 10px; background: #fff7ed; }
-    .songs { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; }
+    .body { flex: 1; min-height: 0; display: flex; }
+    .col { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .left { flex: 1.15; border-right: 1px solid #eee; }
+    .right { flex: 1; }
+    .songs { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; min-height: 0; }
     .song { display: flex; align-items: center; gap: 8px; padding: 5px 10px; }
     .song:hover { background: #fff3ee; }
     .song.playing { background: #ffe4d9; }
@@ -346,38 +404,53 @@
     .song .name { flex: 1; cursor: pointer; min-width: 0; }
     .title { font-weight: 600; } .artist { color: #777; font-size: 11px; }
     .song .title, .song .artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acts { white-space: nowrap; }
     .acts button { border: 0; background: transparent; cursor: pointer; padding: 2px 3px; font-size: 13px; }
     .empty { padding: 10px; color: #666; margin: 0; }
-    .form { padding: 8px 10px; display: grid; gap: 6px; border-top: 1px solid #eee; }
+    .form { padding: 8px 10px; display: grid; gap: 6px; border-top: 1px solid #eee; flex: none; }
     .form input { width: 100%; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; }
     .timerow { display: flex; gap: 6px; align-items: center; } .timerow label { width: 36px; }
-    .btns { display: flex; gap: 6px; padding: 6px 10px; }
+    .btns { display: flex; gap: 6px; padding: 6px 10px; flex: none; }
     button.primary { background: #ff5b2e; color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
     .btns button:not(.primary), .now, .addbtn { background: #f3f4f6; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
-    .addbtn { margin: 6px 10px; }
-    .queue { border-top: 1px solid #eee; max-height: 30vh; overflow-y: auto; }
-    .queue summary { padding: 6px 10px; cursor: pointer; font-weight: 600; }
-    .queue ol { list-style: none; margin: 0; padding: 0 10px; }
-    .queue li { display: flex; align-items: center; }
-    .queue li.cur { background: #ffe4d9; }
-    .queue .name { flex: 1; text-align: left; border: 0; background: transparent; cursor: pointer; padding: 3px 0; font-size: 12px; }
-    .queue .mini { border: 0; background: transparent; cursor: pointer; padding: 2px 4px; font-size: 12px; color: inherit; }
-    .queue .mini:disabled { opacity: .25; cursor: default; }
-    .queue .mini.danger { background: #dc2626; color: #fff; border-radius: 4px; }
-    .queue .num { width: 20px; color: #999; font-size: 11px; text-align: right; margin-right: 6px; font-variant-numeric: tabular-nums; }
-    .queue ul { list-style: none; margin: 0; padding: 0 10px; }
+    .btns button:disabled { opacity: .4; cursor: default; }
+    .addbtn { margin: 6px 10px; flex: none; }
+    h3 { margin: 0; padding: 8px 10px 4px; font-size: 13px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sub2 { font-weight: normal; color: #777; font-size: 12px; }
+    .queue { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .saved { flex: 0 1 auto; max-height: 42%; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid #eee; }
+    .queue ol, .saved ul { list-style: none; margin: 0; padding: 0 6px; overflow-y: auto; min-height: 0; }
+    .queue ol { flex: 1; }
+    .queue li, .saved li { display: flex; align-items: center; gap: 2px; border-radius: 6px; position: relative; }
+    .queue li.cur, .saved li.cur { background: #ffe4d9; }
+    .queue li.dragging { opacity: .45; }
+    .queue li.drop-before { box-shadow: inset 0 2px 0 #ff5b2e; }
+    .queue li.drop-after { box-shadow: inset 0 -2px 0 #ff5b2e; }
+    .grip { border: 0; background: transparent; cursor: grab; touch-action: none; padding: 4px 6px; font-size: 15px; color: #999; line-height: 1; }
+    .grip:active { cursor: grabbing; }
+    .grip:focus-visible { outline: 2px solid #ff5b2e; border-radius: 4px; }
+    .num { width: 18px; color: #999; font-size: 11px; text-align: right; margin-right: 4px; font-variant-numeric: tabular-nums; flex: none; }
+    li .name { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; cursor: pointer; padding: 4px 0; font-size: 12px; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini { border: 0; background: transparent; cursor: pointer; padding: 2px 4px; font-size: 12px; color: inherit; flex: none; }
+    .mini.danger { background: #dc2626; color: #fff; border-radius: 4px; }
     .hint { margin: 0; padding: 0 10px 8px; color: #777; font-size: 12px; }
     .plname { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; }
-    .btns button:disabled { opacity: .4; cursor: default; }
-    footer { padding: 6px 10px; border-top: 1px solid #eee; color: #555; font-size: 12px; }
+    footer { padding: 6px 10px; border-top: 1px solid #eee; color: #555; font-size: 12px; flex: none; }
     footer select { font-size: 12px; }
-    .msg { font-size: 12px; color: #15803d; padding: 0 10px; }
+    .msg { font-size: 12px; color: #15803d; padding: 0 10px; flex: none; }
     .msg:not(:empty) { padding: 4px 10px 8px; }
+    @media (max-width: 640px) {
+      .panel { height: 80vh; }
+      .body { flex-direction: column; }
+      .left { border-right: 0; border-bottom: 1px solid #eee; flex: 0 0 34%; }
+      .right { flex: 1 1 0; }
+    }
     @media (prefers-color-scheme: dark) {
-      .panel { background: #1f1f1f; color: #eee; } .song:hover { background: #2a2220; } .song.playing, .queue li.cur { background: #4a2a1f; }
-      .song .time { background: #1f1f1f; } .artist { color: #aaa; }
-      .btns button:not(.primary), .now, .addbtn { background: #333; color: #eee; } .form input { background: #2a2a2a; color: #eee; border-color: #444; }
-      .status:not(:empty) { background: #3a2a10; } .queue .name { color: #eee; } footer { color: #bbb; }
+      .panel { background: #1f1f1f; color: #eee; } .song:hover { background: #2a2220; }
+      .song.playing, .queue li.cur, .saved li.cur { background: #4a2a1f; }
+      .song .time { background: #1f1f1f; } .artist, .sub2, .hint { color: #aaa; }
+      .btns button:not(.primary), .now, .addbtn { background: #333; color: #eee; } .form input, .plname { background: #2a2a2a; color: #eee; border-color: #444; }
+      .status:not(:empty) { background: #3a2a10; } footer { color: #bbb; } .left, .saved, footer, .form { border-color: #333; }
     }`;
 
   // ---------- page tracking ----------

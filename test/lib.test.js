@@ -110,3 +110,15 @@ test('sameItems', () => {
   assert.ok(!L.sameItems(a, []));
   assert.ok(!L.sameItems(a, [{ ...a[0], start: 3 }]));
 });
+
+test('reorder (drag and drop) keeps the current song', () => {
+  let a = ['A', 'B', 'C', 'D'];
+  assert.equal(L.reorder(a, 1, 0, 2), 0); assert.deepEqual(a, ['B', 'C', 'A', 'D']); // B was current, now index 0
+  a = ['A', 'B', 'C', 'D'];
+  assert.equal(L.reorder(a, 0, 0, 3), 3); assert.deepEqual(a, ['B', 'C', 'D', 'A']);
+  a = ['A', 'B', 'C', 'D'];
+  assert.equal(L.reorder(a, 2, 3, 0), 3); assert.deepEqual(a, ['D', 'A', 'B', 'C']);
+  a = ['A', 'B', 'C', 'D'];
+  assert.equal(L.reorder(a, 3, 0, 1), 3);
+  assert.equal(L.reorder(a, 1, 2, 2), 1);
+});

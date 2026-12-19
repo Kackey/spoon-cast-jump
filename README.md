@@ -6,9 +6,9 @@
 
 Spoon（スプーン）のCAST（LIVEアーカイブ）で、**聞きたい曲だけを狙って再生する**Chrome拡張です。
 
-- CASTページの右下に曲リストを表示。時刻をクリックするとその曲の頭へジャンプ
+- CASTページの右下に、曲リスト（左）とプレイリスト（右）を並べたパネルを表示。時刻をクリックするとその曲の頭へジャンプ
 - 曲の終わりで「止める／そのまま流す／プレイリストの次の曲へ」を選べる
-- 「＋」で曲をプレイリストに並べて連続再生。複数のCASTをまたいでもよい。並べ替え（↑↓）・削除もできる
+- 「＋」で曲をプレイリストに並べて連続再生。複数のCASTをまたいでもよい。「≡」をドラッグして並べ替え（キーボードの↑↓でも可）、×で削除
 - プレイリストに名前を付けて保存し、あとで読み込んで再生・編集できる（上書き保存・別名で保存）
 - 再生しながら「今」ボタンで開始・終了時刻を登録・編集
 - 頭出しリンク（`https://www.spooncast.net/jp/cast/<番号>#t=10:02`）をコピー。拡張を入れた人はそのリンクで曲の頭から再生される
@@ -80,9 +80,9 @@ node --test test/*.test.js
 
 A Chrome extension that lets you **play just the songs you want** from Spoon CAST (LIVE archive) recordings.
 
-- A song list in the corner of any CAST page; click a time to jump to that song
+- A panel in the corner of any CAST page with the song list (left) and your playlist (right); click a time to jump to that song
 - At the end of a song: stop, keep playing, or go to the next song in your playlist
-- Line songs up in a playlist with “+” (across several CASTs if you like), reorder or remove them
+- Line songs up in a playlist with “+” (across several CASTs if you like), drag “≡” to reorder (or use ↑/↓), × to remove
 - Save playlists by name and reopen them later to play or edit (save / save as new)
 - Add or edit start/end times while listening with the "Now" buttons
 - Copy jump links (`https://www.spooncast.net/jp/cast/<id>#t=10:02`); anyone with the extension starts at that song

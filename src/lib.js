@@ -123,6 +123,21 @@
     return pos;
   }
 
+  /**
+   * Move items[from] so it ends up at index `to` (drag and drop) in place,
+   * and return where the current position `pos` went.
+   */
+  function reorder(items, pos, from, to) {
+    const n = items.length;
+    if (from < 0 || from >= n || to < 0 || to >= n || from === to) return pos;
+    const [x] = items.splice(from, 1);
+    items.splice(to, 0, x);
+    if (pos === from) return to;
+    if (from < pos && pos <= to) return pos - 1;
+    if (to <= pos && pos < from) return pos + 1;
+    return pos;
+  }
+
   /** Remove items[i] and return the adjusted current position. */
   function removeItem(items, pos, i) {
     if (i < 0 || i >= items.length) return pos;
@@ -175,7 +190,7 @@
     return out;
   }
 
-  const api = { SCHEMA, parseTime, formatTime, castIdFromPath, timeFromHash, normSong, normalizeData, resolveCast, songAt, endAction, exportData, moveItem, removeItem, normalizePlaylists, newId, sameItems };
+  const api = { SCHEMA, parseTime, formatTime, castIdFromPath, timeFromHash, normSong, normalizeData, resolveCast, songAt, endAction, exportData, moveItem, reorder, removeItem, normalizePlaylists, newId, sameItems };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SCJ = api;
 })(typeof self !== 'undefined' ? self : this);
