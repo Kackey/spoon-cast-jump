@@ -381,7 +381,11 @@
     return box;
   }
 
+  // Lists that scroll on their own; their positions survive re-renders.
+  const SCROLLERS = ['.songs', '.queue ol', '.saved ul'];
+
   function render() {
+    const keep = SCROLLERS.map((sel) => { const el = root.querySelector(sel); return el ? el.scrollTop : 0; });
     root.textContent = '';
     root.append(h('style', {}, CSS));
     if (!castId) { host.remove(); return; }
@@ -417,6 +421,7 @@
             ['stop', 'continue', 'queue'].map((m) => h('option', { value: m, selected: data.settings.mode === m }, t('mode' + m[0].toUpperCase() + m.slice(1))))))),
       h('div', { class: 'msg' }, Date.now() < msg.until ? msg.text : ''));
     root.append(panel);
+    SCROLLERS.forEach((sel, k) => { const el = root.querySelector(sel); if (el && keep[k]) el.scrollTop = keep[k]; });
     renderStatus();
     renderProgress();
   }
