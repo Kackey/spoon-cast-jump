@@ -5,7 +5,11 @@
 > **🎧 使ってみたい方はこちら → [ダウンロードと入れ方ガイド](https://kackey.github.io/spoon-cast-jump/)**
 > GitHubの操作は不要です。ZIPをダウンロードして、画面の案内どおりに進めるだけ（約2分）。
 >
+> 🧪 **試験公開中**：いま曲リスト（セトリデータ）を公開しているのは、25さんのLIVE 2回分（2026-11-25・2026-12-17）だけです。ほかのLIVEは自分で曲を登録すれば使えます。対応するLIVEは順次追加予定です。要望は [X（@JpopSpoonFan）](https://x.com/JpopSpoonFan) までどうぞ。
+>
 > **🎧 Just want to use it? → [Download & install guide](https://kackey.github.io/spoon-cast-jump/)** — no GitHub needed.
+>
+> 🧪 **Trial release**: published setlist data currently covers only two of 25-san's LIVEs (2026-11-25 and 2026-12-17). For other LIVEs, register songs yourself. More LIVEs are coming; send requests to [@JpopSpoonFan on X](https://x.com/JpopSpoonFan).
 
 ## 日本語
 

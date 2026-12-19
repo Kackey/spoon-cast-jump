@@ -77,6 +77,16 @@
   .folder { font-size: 20px; }
   .warn { font-size: 13px; background: #fff7ed; border-left: 4px solid var(--o); padding: 8px 12px; border-radius: 6px; color: #7c2d12; margin-top: 10px; }
 
+  .trial { margin-top: 16px; background: #f5f3ff; border: 1px solid #ddd6fe; color: #4c1d95; border-radius: 12px; padding: 10px 14px; font-size: 14px; line-height: 1.6; }
+  .trial a { color: inherit; font-weight: 700; }
+  .trial.big { max-width: 760px; margin: 0 auto 18px; font-size: 15px; }
+  @media (prefers-color-scheme: dark) { .trial { background: #221c33; border-color: #3b2f5c; color: #ddd6fe; } }
+  .ol { margin: 0 0 12px; padding-left: 22px; color: var(--mute); font-size: 15px; } .ol li { margin: 2px 0; }
+  .ill.wide { display: flex; width: 100%; max-width: 520px; }
+  .field { flex: 1; border: 1px solid #ccc; border-radius: 6px; padding: 4px 8px; color: #999; font-family: ui-monospace, Menlo, monospace; font-size: 12px; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .addb { background: var(--o); color: #fff; border-radius: 6px; padding: 4px 12px; font-weight: 700; }
+  .copy .u { font-size: 13px; word-break: break-all; }
+  .copy { max-width: 100%; }
   .faq { max-width: 760px; margin: 0 auto; }
   details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
   summary { font-weight: 700; cursor: pointer; }
@@ -119,6 +129,7 @@
       </a>
       <a class="dl store-only" id="storeTop" href="#"><span data-t="storeBtn"></span></a>
       <div class="dlmeta"><span data-t="dlMeta"></span> <span id="ver"></span></div>
+      <div class="trial" data-t="trial"></div>
       <div class="phone" id="phone" hidden>
         <b data-t="phH"></b>
         <p data-t="phP"></p>
@@ -176,7 +187,7 @@
       </div></div>
       <div class="st"><div class="n">3</div><div>
         <h3 data-t="s3h"></h3><p data-t="s3p"></p>
-        <div class="copy"><span>chrome://extensions</span><button id="copyBtn" data-t="copy"></button></div>
+        <div class="copy"><span>chrome://extensions</span><button data-copy="chrome://extensions" data-t="copy"></button></div>
       </div></div>
       <div class="st"><div class="n">4</div><div>
         <h3 data-t="s4h"></h3><p data-t="s4p"></p>
@@ -188,6 +199,34 @@
       </div></div>
       <div class="st"><div class="n">✓</div><div>
         <h3 data-t="s6h"></h3><p data-t="s6p"></p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section id="songs">
+  <div class="wrap">
+    <h2 data-t="ldH"></h2>
+    <p class="sub" data-t="ldP"></p>
+    <div class="trial big" data-t="trial2"></div>
+    <div class="steps">
+      <div class="st"><div class="n">A</div><div>
+        <h3 data-t="aH"></h3>
+        <ol class="ol">
+          <li data-t="ld1"></li>
+          <li data-t="ld2"></li>
+          <li data-t="ld3"></li>
+        </ol>
+        <div class="ill wide"><span class="field">https://…/setlists.json</span><span class="addb" data-t="addBtn"></span></div>
+        <p style="margin-top:14px" data-t="aEx"></p>
+        <div class="copy"><span class="u">https://kackey.github.io/spoon-setlists/25-san.json</span><button data-copy="https://kackey.github.io/spoon-setlists/25-san.json" data-t="copy"></button></div>
+        <div class="warn" data-t="aW"></div>
+      </div></div>
+      <div class="st"><div class="n">B</div><div>
+        <h3 data-t="bH"></h3><p data-t="bP"></p>
+      </div></div>
+      <div class="st"><div class="n">C</div><div>
+        <h3 data-t="cH"></h3><p data-t="cP"></p>
       </div></div>
     </div>
   </div>
@@ -239,10 +278,22 @@ const T = {
     s5h: '「パッケージ化されていない拡張機能を読み込む」', s5p: '左上に出たボタンを押して、手順2の「spoon-cast-jump」フォルダを選びます（フォルダを開かず、選ぶだけ）。',
     loadBtn: 'パッケージ化されていない拡張機能を読み込む',
     s6h: 'できあがり！', s6p: '「ようこそ」ページが開きます。そこのボタンでサンプルのセトリを入れて、お試しのLIVEで遊んでみてください。ツールバーのパズルのアイコンからピン留めしておくと便利です。',
+    trial: '🧪 <b>試験公開中</b>：いま曲リストが用意されているのは、<b>25さんのLIVE 2回分だけ</b>です（2026/11/25「いい25の日 弾き語りLIVE」、12/17「昼 ヨルシカ縛り」）。ほかのLIVEは、自分で曲を登録すれば使えます。対応するLIVEは順次追加予定です。「このLIVEにも対応して」という要望は、<a href="https://x.com/JpopSpoonFan" target="_blank" rel="noopener">X（@JpopSpoonFan）</a>までどうぞ。',
+    trial2: '🧪 <b>試験公開中</b>：公開しているセトリデータは、いまのところ<b>25さんのLIVE 2回分だけ</b>です（2026/11/25・12/17）。対応するLIVEは順次追加予定です。追加してほしいLIVEがあれば、<a href="https://x.com/JpopSpoonFan" target="_blank" rel="noopener">X（@JpopSpoonFan）</a>までお気軽にご連絡ください。それまでは、B・Cの方法でデータを用意できます。',
+    ldH: '曲リストを読み込む', ldP: '曲リストは「セトリデータ」から作られます。用意のしかたは3通りです。',
+    aH: '購読URLを追加する（おすすめ）',
+    ld1: 'ツールバーの拡張アイコン（またはパネルの ⚙）を押して、設定ページを開く',
+    ld2: '「購読するセトリデータ（URL）」の欄にURLを貼り付けて「追加」',
+    ld3: 'そのLIVEのCASTページを開くと、右下に曲リストが自動で出ます',
+    addBtn: '追加',
+    aEx: '例：25さんのLIVEセトリ（試験公開・「ようこそ」ページのサンプルと同じもの）',
+    aW: '購読データは自動では更新されません。新しいLIVEが追加されたら、設定ページでそのURLの「再読み込み」を押すと最新になります。',
+    bH: 'JSONファイルを読み込む', bP: '友だちから受け取ったセトリのJSONファイルは、設定ページの「自分のデータ」→「JSONを読み込む」で取り込めます。保存したプレイリストもいっしょに入ります。反対に「JSONを書き出す」で、自分のデータをバックアップしたり人に渡したりできます。',
+    cH: '自分で登録する', cP: '曲リストが出ないCASTでは、パネルの ✎ →「＋ 曲を追加」で登録できます。再生しながら「今」を押すと、開始・終了の時刻が入ります。自分で登録・編集したデータは、購読データより優先されます。',
     faqH: 'よくある質問',
     q1: '安全ですか？', a1: 'Spoon非公式の拡張ですが、やっていることは「再生位置を動かす」だけです。音声のダウンロードや保存はせず、データはすべてあなたのブラウザの中だけに保存されます。中身（ソースコード）もすべて公開しています。',
     q2: 'スマホでも使えますか？', a2: 'いまはパソコンのChrome（とEdge）だけです。スマホのSpoonアプリやスマホのブラウザでは使えません。',
-    q3: '曲リストが出ません', a3: '曲が登録されているLIVEだけ曲リストが出ます。まずは「ようこそ」ページのサンプルで試してみてください。曲がないLIVEは、パネルの ✎ から自分で登録することもできます。',
+    q3: '曲リストが出ません', a3: '曲が登録されているLIVEだけ曲リストが出ます。いまは試験公開中で、用意しているのは25さんのLIVE 2回分だけです。まずは「ようこそ」ページのサンプルで試してみてください。ほかのLIVEは、購読URLの追加や自分での登録で曲リストを出せます（<a href="#songs">曲リストを読み込む</a>）。',
     q4: 'Chromeを起動するたびに「デベロッパーモードの拡張機能を無効にする」と出ます', a4: 'ストアを通さずに入れた拡張についての、Chromeの決まった案内です。「×」で閉じればそのまま使えます（「無効にする」を押すと止まります）。',
     q5: '新しいバージョンにするには？', a5: 'このページから新しいZIPをダウンロードして、前と同じ場所のフォルダを中身ごと入れ替えます。そのあと拡張機能ページで Spoon Cast Jump の 🔄（再読み込み）を押せば完了。登録した曲やプレイリストは消えません。',
     q6: 'やめたいときは？', a6: '拡張機能ページで Spoon Cast Jump の「削除」を押し、フォルダも消せば元どおりです。',
@@ -271,10 +322,22 @@ const T = {
     s5h: 'Click “Load unpacked”', s5p: 'Press the new button at the top left and choose the “spoon-cast-jump” folder from step 2 (select it, don\u2019t open it).',
     loadBtn: 'Load unpacked',
     s6h: 'Done!', s6p: 'A welcome page opens. Add the sample setlists there with one click and try a sample LIVE. Pin the extension from the puzzle icon in the toolbar for easy access.',
+    trial: '🧪 <b>Trial release</b>: song lists are currently available <b>only for two of 25-san\u2019s LIVEs</b> (Nov 25 and Dec 17, 2026). For any other LIVE, you can register the songs yourself. More LIVEs are on the way; to request one, contact us on <a href="https://x.com/JpopSpoonFan" target="_blank" rel="noopener">X (@JpopSpoonFan)</a>.',
+    trial2: '🧪 <b>Trial release</b>: the only published setlist data so far covers <b>two of 25-san\u2019s LIVEs</b> (Nov 25 and Dec 17, 2026). More LIVEs will be added over time. If there\u2019s one you\u2019d like, let us know on <a href="https://x.com/JpopSpoonFan" target="_blank" rel="noopener">X (@JpopSpoonFan)</a>. Until then, use method B or C.',
+    ldH: 'Loading song lists', ldP: 'Song lists come from “setlist data”. There are three ways to get it.',
+    aH: 'Add a subscription URL (recommended)',
+    ld1: 'Click the extension icon in the toolbar (or ⚙ in the panel) to open the settings page',
+    ld2: 'Paste the URL into “Subscribed setlist data (URLs)” and click “Add”',
+    ld3: 'Open that LIVE\u2019s CAST page and the song list appears at the bottom right',
+    addBtn: 'Add',
+    aEx: 'Example: 25-san\u2019s LIVE setlists (trial; same as the sample on the welcome page)',
+    aW: 'Subscriptions don\u2019t update on their own. When new LIVEs are added, press “Reload” for that URL on the settings page.',
+    bH: 'Import a JSON file', bP: 'Got a setlist JSON file from a friend? Use “My data” → “Import JSON” on the settings page. Saved playlists come along too. “Export JSON” backs up your own data or lets you pass it on.',
+    cH: 'Register songs yourself', cP: 'For a CAST with no song list, use ✎ → “+ Add song” in the panel. Press “Now” while listening to fill in start and end times. Your own data takes priority over subscriptions.',
     faqH: 'FAQ',
     q1: 'Is it safe?', a1: 'It\u2019s unofficial, and all it does is move the playback position. It never downloads or stores audio, and everything stays inside your browser. All of the source code is public.',
     q2: 'Does it work on phones?', a2: 'Not yet: Chrome (and Edge) on a computer only. It doesn\u2019t work in the Spoon app or mobile browsers.',
-    q3: 'I don\u2019t see a song list', a3: 'Song lists appear for LIVEs that have songs registered. Start with the sample on the welcome page. For other LIVEs you can register songs yourself with ✎ in the panel.',
+    q3: 'I don\u2019t see a song list', a3: 'Song lists appear for LIVEs that have songs registered. During the trial, only two of 25-san\u2019s LIVEs are covered. Start with the sample on the welcome page. For other LIVEs, add a subscription URL or register songs yourself (<a href="#songs">Loading song lists</a>).',
     q4: 'Chrome says “Disable developer mode extensions” every time it starts', a4: 'That\u2019s Chrome\u2019s standard notice for extensions installed outside the store. Close it with × and keep using it (pressing “Disable” turns it off).',
     q5: 'How do I update?', a5: 'Download the new ZIP here and replace the folder in the same place. Then press 🔄 (reload) on Spoon Cast Jump in the extensions page. Your songs and playlists are kept.',
     q6: 'How do I remove it?', a6: 'Press “Remove” on Spoon Cast Jump in the extensions page, then delete the folder.',
@@ -299,9 +362,9 @@ function apply() {
 }
 document.querySelectorAll('.langs button').forEach((b) => b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('scj-lang', lang); } catch (e) {} apply(); });
 
-document.getElementById('copyBtn').onclick = async (e) => {
-  try { await navigator.clipboard.writeText('chrome://extensions'); e.target.textContent = T[lang].copied; setTimeout(apply, 1500); } catch (err) {}
-};
+document.querySelectorAll('button[data-copy]').forEach((b) => b.onclick = async (e) => {
+  try { await navigator.clipboard.writeText(b.dataset.copy); e.target.textContent = T[lang].copied; setTimeout(apply, 1500); } catch (err) {}
+});
 
 const isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 if (isPhone) { document.body.classList.add('is-phone'); document.getElementById('phone').hidden = false; }

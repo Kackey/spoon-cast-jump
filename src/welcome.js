@@ -17,7 +17,7 @@ async function render() {
   const st = await getState();
   t = self.SCJ_I18N.makeT(st.settings.lang);
   document.documentElement.lang = self.SCJ_I18N.pickLang(st.settings.lang);
-  for (const id of ['wTitle', 'wLead', 'w1h', 'w1p', 'w1b', 'w2h', 'w2p', 'w2b', 'w3h', 'w3p', 'wTipsH', 'wTip1', 'wTip2', 'wTip3', 'wNote', 'langAuto']) $(id).textContent = t(id);
+  for (const id of ['wTitle', 'wLead', 'w1h', 'w1p', 'w1b', 'w2h', 'w2p', 'w2b', 'w3h', 'w3p', 'wTipsH', 'wTip1', 'wTip2', 'wTip3', 'wTip4', 'wNote', 'langAuto']) $(id).textContent = t(id);
   document.title = t('wTitle');
   $('lang').value = st.settings.lang;
   $('w2b').href = `https://www.spooncast.net/jp/cast/${L.SAMPLE.castId}`;
