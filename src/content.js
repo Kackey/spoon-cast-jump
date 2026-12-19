@@ -53,6 +53,7 @@
     blocked = false;
     send('seek', { t: Math.max(0, song.start), play: true });
     if (queuePos !== undefined) { data.queue.pos = queuePos; save('queue'); }
+    else if (data.queue.pos !== -1) { data.queue.pos = -1; save('queue'); } // played from the song list: leave the playlist
     render();
   }
 
