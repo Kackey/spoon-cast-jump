@@ -213,13 +213,38 @@
     return a.every((x, i) => x.castId === b[i].castId && x.start === b[i].start && x.end === b[i].end && x.title === b[i].title);
   }
 
+  // A ready-made subscription for trying the extension out (2 CASTs by 25-san).
+  const SAMPLE = { url: 'https://kackey.github.io/spoon-setlists/25-san.json', castId: '7059213' };
+
+  /** Load a subscription URL. Never throws: failures come back as { error }. */
+  async function fetchSource(url, fetchImpl) {
+    const f = fetchImpl || fetch;
+    try {
+      const res = await f(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const { casts, errors } = normalizeData(json);
+      return { url, name: json.name || '', casts, fetchedAt: Date.now(), error: null, warnings: errors.slice(0, 5) };
+    } catch (e) {
+      return { url, casts: {}, fetchedAt: Date.now(), error: String((e && e.message) || e) };
+    }
+  }
+
+  /** Add (or refresh) a subscription in a sources list; returns the new list. */
+  function upsertSource(sources, src) {
+    const list = (sources || []).slice();
+    const i = list.findIndex((s) => s.url === src.url);
+    if (i >= 0) list[i] = src; else list.push(src);
+    return list;
+  }
+
   function exportData(own, name, playlists) {
     const out = { schema: SCHEMA, name: name || 'my setlists', casts: own || {} };
     if (playlists && playlists.length) out.playlists = playlists;
     return out;
   }
 
-  const api = { SCHEMA, parseTime, formatTime, castIdFromPath, timeFromHash, normSong, normalizeData, resolveCast, songAt, endAction, exportData, nextRepeat, moveItem, reorder, removeItem, playlistNow, prevIndex, normalizePlaylists, newId, sameItems };
+  const api = { SCHEMA, parseTime, formatTime, castIdFromPath, timeFromHash, normSong, normalizeData, resolveCast, songAt, endAction, exportData, nextRepeat, moveItem, reorder, removeItem, playlistNow, prevIndex, normalizePlaylists, newId, sameItems, SAMPLE, fetchSource, upsertSource };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SCJ = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spoon Cast Jump — SpoonのLIVEアーカイブで、聞きたい曲だけ</title>
+<meta name="description" content="SpoonのLIVEアーカイブ（CAST）で、聞きたい曲だけを狙って再生できる無料のChrome拡張。">
+<meta property="og:title" content="Spoon Cast Jump">
+<meta property="og:description" content="SpoonのLIVEアーカイブで、聞きたい曲だけ。Play just the songs you want from Spoon CAST.">
+<meta property="og:image" content="https://kackey.github.io/spoon-cast-jump/icon128.png">
+<link rel="icon" href="icon32.png">
+<style>
+  :root { --o: #ff5b2e; --o2: #c2410c; --bg: #fffaf7; --card: #fff; --ink: #1f1f1f; --mute: #6b6b6b; --line: #ffe0d4; --soft: #fff1ea; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.75; font-size: 16px; }
+  a { color: var(--o2); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  nav { display: flex; align-items: center; gap: 10px; padding: 14px 0; }
+  nav img { width: 32px; height: 32px; }
+  nav b { font-size: 17px; }
+  nav .grow { flex: 1; }
+  .langs button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 2px 12px; cursor: pointer; font-size: 13px; }
+  .langs button[aria-pressed="true"] { background: var(--o); color: #fff; border-color: var(--o); }
+
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; padding: 36px 0 56px; }
+  .hero h1 { font-size: clamp(30px, 4.6vw, 46px); line-height: 1.25; margin: 0 0 16px; letter-spacing: -.01em; }
+  .nw { display: inline-block; }
+  .hero h1 em { font-style: normal; color: var(--o); }
+  .hero p.lead { color: var(--mute); font-size: 17px; margin: 0 0 26px; }
+  .dl { display: inline-flex; align-items: center; gap: 10px; background: var(--o); color: #fff; text-decoration: none; font-weight: 800; font-size: 19px; padding: 16px 30px; border-radius: 999px; box-shadow: 0 6px 18px rgba(255,91,46,.35); }
+  .dl:hover { background: #f04a1c; }
+  .dl svg { width: 22px; height: 22px; fill: currentColor; }
+  .dlmeta { color: var(--mute); font-size: 13px; margin-top: 10px; }
+
+  /* panel mock (same look as the real panel) */
+  .mock { background: var(--card); border-radius: 14px; box-shadow: 0 16px 40px rgba(60,20,0,.18); overflow: hidden; font-size: 13px; }
+  .mock .hd { background: var(--o); color: #fff; padding: 8px 12px; font-weight: 700; display: flex; gap: 8px; }
+  .mock .hd span { font-weight: 400; opacity: .85; font-size: 11px; align-self: center; }
+  .mock .bd { display: grid; grid-template-columns: 1.15fr 1fr; }
+  .mock .l { border-right: 1px solid #eee; padding: 4px 0; }
+  .mock .row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+  .mock .row.on { background: #ffe4d9; }
+  .mock .tm { border: 1px solid #ffb39c; color: var(--o2); border-radius: 6px; padding: 0 6px; font-variant-numeric: tabular-nums; min-width: 50px; text-align: center; background: #fff; }
+  .mock .nm { flex: 1; min-width: 0; } .mock .nm b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mock .nm small { color: #888; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mock .plus { width: 20px; height: 20px; border: 1.8px solid var(--o2); border-radius: 50%; color: var(--o2); display: flex; align-items: center; justify-content: center; font-weight: 700; line-height: 1; }
+  .mock .np { background: var(--o); color: #fff; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 0 6px; margin-right: 4px; }
+  .mock .r h4 { margin: 0; padding: 8px 10px 4px; font-size: 13px; }
+  .mock .q { padding: 4px 10px; display: flex; gap: 6px; } .mock .q i { color: #aaa; font-style: normal; width: 14px; text-align: right; } .mock .q.on { background: #ffe4d9; border-radius: 6px; margin: 0 6px; padding: 4px; color: var(--o2); font-weight: 600; }
+  .mock .tp { display: flex; justify-content: center; gap: 18px; padding: 10px; border-top: 1px solid #eee; margin-top: 8px; align-items: center; color: #333; }
+  .mock .tp .pp { width: 38px; height: 38px; border-radius: 50%; background: var(--o); color: #fff; display: flex; align-items: center; justify-content: center; }
+
+  section { padding: 56px 0; }
+  h2 { font-size: 28px; margin: 0 0 8px; text-align: center; }
+  .sub { text-align: center; color: var(--mute); margin: 0 0 32px; }
+  .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .feat .ico { font-size: 30px; }
+  .feat h3 { margin: 6px 0 6px; font-size: 18px; }
+  .feat p { margin: 0; color: var(--mute); font-size: 15px; }
+  video { display: block; width: min(640px, 100%); margin: 0 auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(60,20,0,.15); background: #000; }
+
+  .how { background: var(--soft); }
+  .steps { counter-reset: s; display: grid; gap: 14px; max-width: 760px; margin: 0 auto; }
+  .st { display: grid; grid-template-columns: 52px 1fr; gap: 16px; background: var(--card); border-radius: 16px; padding: 20px; border: 1px solid var(--line); }
+  .st .n { width: 52px; height: 52px; border-radius: 50%; background: var(--o); color: #fff; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+  .st h3 { margin: 6px 0 6px; font-size: 18px; }
+  .st p { margin: 0 0 10px; color: var(--mute); font-size: 15px; }
+  .copy { display: inline-flex; align-items: center; gap: 8px; background: #1f1f1f; color: #fff; border-radius: 10px; padding: 6px 6px 6px 14px; font-family: ui-monospace, Menlo, monospace; font-size: 15px; }
+  .copy button { border: 0; background: var(--o); color: #fff; border-radius: 7px; padding: 4px 12px; cursor: pointer; font-family: inherit; font-weight: 700; font-size: 13px; }
+  /* small illustrations of Chrome's screens */
+  .ill { border: 1px solid #e5e5e5; border-radius: 10px; background: #fff; padding: 10px 12px; font-size: 13px; color: #333; display: inline-flex; align-items: center; gap: 10px; max-width: 100%; }
+  .toggle { width: 34px; height: 18px; border-radius: 999px; background: #1a73e8; position: relative; flex: none; }
+  .toggle::after { content: ''; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .chbtn { border: 1px solid #c6c6c6; border-radius: 6px; padding: 3px 10px; color: #1a73e8; background: #fff; white-space: nowrap; }
+  .ring { outline: 3px solid var(--o); outline-offset: 3px; border-radius: 6px; }
+  .folder { font-size: 20px; }
+  .warn { font-size: 13px; background: #fff7ed; border-left: 4px solid var(--o); padding: 8px 12px; border-radius: 6px; color: #7c2d12; margin-top: 10px; }
+
+  .faq { max-width: 760px; margin: 0 auto; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+  summary { font-weight: 700; cursor: pointer; }
+  details p { margin: 10px 0 0; color: var(--mute); }
+  footer { padding: 36px 0 48px; color: var(--mute); font-size: 13px; text-align: center; }
+
+  .phone { margin-top: 18px; background: var(--card); border: 2px solid var(--o); border-radius: 14px; padding: 14px 16px; }
+  .phone p { margin: 4px 0 10px; color: var(--mute); font-size: 14px; }
+  .phone button { border: 0; background: var(--o); color: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  body.is-phone .hero .dl { opacity: .45; }
+  .store-only { display: none; }
+  body.has-store .store-only { display: revert; } body.has-store .zip-only { display: none; }
+
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; padding-top: 16px; }
+    .feats { grid-template-columns: 1fr; }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151210; --card: #1f1b19; --ink: #eee; --mute: #aaa; --line: #3e2a22; --soft: #1b1613; }
+    .mock .l { border-color: #333; } .mock .tm { background: #1f1b19; } .mock .row.on, .mock .q.on { background: #4a2a1f; }
+    .mock .tp { color: #eee; border-color: #333; } .warn { background: #2e2118; color: #ffd2c2; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <img src="icon128.png" alt="">
+    <b>Spoon Cast Jump</b>
+    <span class="grow"></span>
+    <span class="langs"><button data-lang="ja">日本語</button> <button data-lang="en">English</button></span>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1 data-t="heroH"></h1>
+      <p class="lead" data-t="heroP"></p>
+      <a class="dl zip-only" href="spoon-cast-jump.zip" download id="dlTop">
+        <svg viewBox="0 0 24 24"><path d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3zM4 19h16v2H4z"/></svg><span data-t="dlBtn"></span>
+      </a>
+      <a class="dl store-only" id="storeTop" href="#"><span data-t="storeBtn"></span></a>
+      <div class="dlmeta"><span data-t="dlMeta"></span> <span id="ver"></span></div>
+      <div class="phone" id="phone" hidden>
+        <b data-t="phH"></b>
+        <p data-t="phP"></p>
+        <button id="phCopy" data-t="phCopy"></button>
+      </div>
+    </div>
+    <div class="mock" aria-hidden="true">
+      <div class="hd">♪ <span data-t="mSongs"></span></div>
+      <div class="bd">
+        <div class="l">
+          <div class="row"><span class="tm">9:13</span><span class="nm"><b>明日への手紙</b><small>手嶌葵</small></span><span class="plus">+</span></div>
+          <div class="row"><span class="tm">22:58</span><span class="nm"><b>楓</b><small>スピッツ</small></span><span class="plus">+</span></div>
+          <div class="row on"><span class="tm">42:38</span><span class="nm"><b>糸</b><small><span class="np">Now playing</span>中島みゆき</small></span><span class="plus">+</span></div>
+          <div class="row"><span class="tm">1:15:05</span><span class="nm"><b>366日</b><small>HY</small></span><span class="plus">+</span></div>
+          <div class="row"><span class="tm">1:23:41</span><span class="nm"><b>若者のすべて</b><small>フジファブリック</small></span><span class="plus">+</span></div>
+        </div>
+        <div class="r">
+          <h4 data-t="mPl"></h4>
+          <div class="q on"><i>♫</i>糸</div>
+          <div class="q"><i>2</i>花に亡霊</div>
+          <div class="q"><i>3</i>若者のすべて</div>
+          <div class="tp"><span>⏮</span><span class="pp">⏸</span><span>⏭</span><span>🔁</span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2 data-t="featH"></h2>
+    <p class="sub" data-t="featP"></p>
+    <div class="feats">
+      <div class="feat"><div class="ico">🎯</div><h3 data-t="f1h"></h3><p data-t="f1p"></p></div>
+      <div class="feat"><div class="ico">🎶</div><h3 data-t="f2h"></h3><p data-t="f2p"></p></div>
+      <div class="feat"><div class="ico">🔗</div><h3 data-t="f3h"></h3><p data-t="f3p"></p></div>
+    </div>
+    <div id="videoBox" hidden style="margin-top:36px"><video id="promo" src="media/promo-ja.mp4" controls playsinline muted loop preload="metadata"></video></div>
+  </div>
+</section>
+
+<section class="how zip-only" id="install">
+  <div class="wrap">
+    <h2 data-t="howH"></h2>
+    <p class="sub" data-t="howP"></p>
+    <div class="steps">
+      <div class="st"><div class="n">1</div><div>
+        <h3 data-t="s1h"></h3><p data-t="s1p"></p>
+        <a class="dl" href="spoon-cast-jump.zip" download style="font-size:15px;padding:10px 20px"><span data-t="dlBtn"></span></a>
+      </div></div>
+      <div class="st"><div class="n">2</div><div>
+        <h3 data-t="s2h"></h3><p data-t="s2p"></p>
+        <div class="ill"><span class="folder">📁</span><b>spoon-cast-jump</b></div>
+        <div class="warn" data-t="s2w"></div>
+      </div></div>
+      <div class="st"><div class="n">3</div><div>
+        <h3 data-t="s3h"></h3><p data-t="s3p"></p>
+        <div class="copy"><span>chrome://extensions</span><button id="copyBtn" data-t="copy"></button></div>
+      </div></div>
+      <div class="st"><div class="n">4</div><div>
+        <h3 data-t="s4h"></h3><p data-t="s4p"></p>
+        <div class="ill"><span data-t="devMode"></span><span class="toggle ring"></span></div>
+      </div></div>
+      <div class="st"><div class="n">5</div><div>
+        <h3 data-t="s5h"></h3><p data-t="s5p"></p>
+        <div class="ill"><span class="chbtn ring" data-t="loadBtn"></span><span>→ 📁 spoon-cast-jump</span></div>
+      </div></div>
+      <div class="st"><div class="n">✓</div><div>
+        <h3 data-t="s6h"></h3><p data-t="s6p"></p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap faq">
+    <h2 data-t="faqH"></h2>
+    <p class="sub"></p>
+    <details><summary data-t="q1"></summary><p data-t="a1"></p></details>
+    <details><summary data-t="q2"></summary><p data-t="a2"></p></details>
+    <details><summary data-t="q3"></summary><p data-t="a3"></p></details>
+    <details class="zip-only"><summary data-t="q4"></summary><p data-t="a4"></p></details>
+    <details class="zip-only"><summary data-t="q5"></summary><p data-t="a5"></p></details>
+    <details><summary data-t="q6"></summary><p data-t="a6"></p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p data-t="foot1"></p>
+    <p><a href="https://github.com/Kackey/spoon-cast-jump" data-t="src"></a> · <a href="https://x.com/JpopSpoonFan">@JpopSpoonFan</a> · MIT License</p>
+  </div>
+</footer>
+
+<script>
+// When the extension is on the Chrome Web Store, put its URL here:
+// the big button becomes "Add to Chrome" and the ZIP install guide is hidden.
+const STORE_URL = '';
+
+const T = {
+  ja: {
+    heroH: '<span class="nw">Spoonの</span><span class="nw"><em>LIVEアーカイブ</em>で、</span><br><span class="nw">聞きたい曲だけ。</span>',
+    heroP: '長いLIVEの中から、お気に入りの曲の頭へ一発でジャンプ。好きな曲だけを並べて、プレイリストのように続けて聞けるChrome拡張です。無料・登録不要。',
+    dlBtn: '無料でダウンロード', storeBtn: 'Chromeに追加（無料）',
+    dlMeta: 'パソコンのChrome・Edge用 · ZIP', mSongs: '曲リスト', mPl: 'プレイリスト (3)',
+    featH: 'できること', featP: '「あの曲、何分からだっけ？」はもう探さなくていい。',
+    f1h: '曲の頭へジャンプ', f1p: '曲リストの時刻をクリックするだけ。2時間のLIVEでも、聞きたい1曲にすぐ届きます。',
+    f2h: '好きな曲だけプレイリスト', f2p: '＋で曲を並べて連続再生。別の日のLIVEの曲もまぜられます。名前を付けて保存も。',
+    f3h: 'その曲から始まるリンク', f3p: '🔗でリンクをコピー。拡張を入れた友だちは、同じ曲の頭から聞けます。',
+    howH: '入れ方（だいたい2分）', howP: 'ストアを通さない入れ方なので、少しだけ手順があります。順番にどうぞ。',
+    s1h: 'ZIPをダウンロード', s1p: 'ボタンを押すと「spoon-cast-jump.zip」が保存されます。',
+    s2h: 'ZIPを開いて、フォルダを置き場所に移す', s2p: 'ZIPをダブルクリックすると「spoon-cast-jump」フォルダができます。「書類」など、消さない場所に移しておきましょう。',
+    s2w: 'このフォルダが拡張の本体です。消したり場所を変えたりすると動かなくなります。',
+    s3h: 'Chromeの拡張機能ページを開く', s3p: '下の文字をコピーして、Chromeのアドレスバーに貼り付けてEnter。（安全のため、このページから直接は開けません）',
+    copy: 'コピー', copied: 'コピーしました',
+    s4h: '右上の「デベロッパーモード」をオン', s4p: '拡張機能ページの右上にあるスイッチを押して、青くします。',
+    devMode: 'デベロッパー モード',
+    s5h: '「パッケージ化されていない拡張機能を読み込む」', s5p: '左上に出たボタンを押して、手順2の「spoon-cast-jump」フォルダを選びます（フォルダを開かず、選ぶだけ）。',
+    loadBtn: 'パッケージ化されていない拡張機能を読み込む',
+    s6h: 'できあがり！', s6p: '「ようこそ」ページが開きます。そこのボタンでサンプルのセトリを入れて、お試しのLIVEで遊んでみてください。ツールバーのパズルのアイコンからピン留めしておくと便利です。',
+    faqH: 'よくある質問',
+    q1: '安全ですか？', a1: 'Spoon非公式の拡張ですが、やっていることは「再生位置を動かす」だけです。音声のダウンロードや保存はせず、データはすべてあなたのブラウザの中だけに保存されます。中身（ソースコード）もすべて公開しています。',
+    q2: 'スマホでも使えますか？', a2: 'いまはパソコンのChrome（とEdge）だけです。スマホのSpoonアプリやスマホのブラウザでは使えません。',
+    q3: '曲リストが出ません', a3: '曲が登録されているLIVEだけ曲リストが出ます。まずは「ようこそ」ページのサンプルで試してみてください。曲がないLIVEは、パネルの ✎ から自分で登録することもできます。',
+    q4: 'Chromeを起動するたびに「デベロッパーモードの拡張機能を無効にする」と出ます', a4: 'ストアを通さずに入れた拡張についての、Chromeの決まった案内です。「×」で閉じればそのまま使えます（「無効にする」を押すと止まります）。',
+    q5: '新しいバージョンにするには？', a5: 'このページから新しいZIPをダウンロードして、前と同じ場所のフォルダを中身ごと入れ替えます。そのあと拡張機能ページで Spoon Cast Jump の 🔄（再読み込み）を押せば完了。登録した曲やプレイリストは消えません。',
+    q6: 'やめたいときは？', a6: '拡張機能ページで Spoon Cast Jump の「削除」を押し、フォルダも消せば元どおりです。',
+    foot1: 'Spoon Cast Jump は個人が作った非公式のツールで、Spoon（Spoon Radio）とは関係ありません。',
+    src: 'ソースコード（GitHub）', ver: 'バージョン',
+    phH: '📱 いまスマホで見ていますか？', phP: 'この拡張はパソコンのChrome用です。リンクをコピーして、パソコンで開いてください（自分宛てのメールやLINEのKeepメモに送るのが手軽です）。',
+    phCopy: 'このページのリンクをコピー', phCopied: 'コピーしました'
+  },
+  en: {
+    heroH: 'Just the songs you want,<br>from <span class="nw"><em>Spoon LIVE archives</em>.</span>',
+    heroP: 'Jump straight to your favourite song in a long LIVE recording, and line up only the songs you love to play them back like a playlist. A free Chrome extension, no sign-up.',
+    dlBtn: 'Download free', storeBtn: 'Add to Chrome (free)',
+    dlMeta: 'For Chrome / Edge on a computer · ZIP', mSongs: 'Songs', mPl: 'Playlist (3)',
+    featH: 'What it does', featP: 'No more scrubbing for “when did that song start?”',
+    f1h: 'Jump to any song', f1p: 'Click a time in the song list. Even in a two-hour LIVE, the song you want is one click away.',
+    f2h: 'Playlists of only your favourites', f2p: 'Line songs up with + and they play in a row, even from different LIVEs. Save them by name.',
+    f3h: 'Links that start at a song', f3p: 'Copy a link with 🔗. Friends with the extension start right at that song.',
+    howH: 'How to install (about 2 minutes)', howP: 'It isn\u2019t on the Chrome Web Store yet, so there are a few steps. Take them in order.',
+    s1h: 'Download the ZIP', s1p: 'The button saves “spoon-cast-jump.zip”.',
+    s2h: 'Open the ZIP and move the folder somewhere safe', s2p: 'Double-click the ZIP to get a “spoon-cast-jump” folder. Move it somewhere you won\u2019t delete it, like Documents.',
+    s2w: 'This folder is the extension itself. Deleting or moving it stops the extension.',
+    s3h: 'Open Chrome\u2019s extensions page', s3p: 'Copy the text below, paste it into Chrome\u2019s address bar and press Enter. (Chrome doesn\u2019t let web pages open it directly.)',
+    copy: 'Copy', copied: 'Copied',
+    s4h: 'Turn on “Developer mode” (top right)', s4p: 'Click the switch at the top right of the extensions page so it turns blue.',
+    devMode: 'Developer mode',
+    s5h: 'Click “Load unpacked”', s5p: 'Press the new button at the top left and choose the “spoon-cast-jump” folder from step 2 (select it, don\u2019t open it).',
+    loadBtn: 'Load unpacked',
+    s6h: 'Done!', s6p: 'A welcome page opens. Add the sample setlists there with one click and try a sample LIVE. Pin the extension from the puzzle icon in the toolbar for easy access.',
+    faqH: 'FAQ',
+    q1: 'Is it safe?', a1: 'It\u2019s unofficial, and all it does is move the playback position. It never downloads or stores audio, and everything stays inside your browser. All of the source code is public.',
+    q2: 'Does it work on phones?', a2: 'Not yet: Chrome (and Edge) on a computer only. It doesn\u2019t work in the Spoon app or mobile browsers.',
+    q3: 'I don\u2019t see a song list', a3: 'Song lists appear for LIVEs that have songs registered. Start with the sample on the welcome page. For other LIVEs you can register songs yourself with ✎ in the panel.',
+    q4: 'Chrome says “Disable developer mode extensions” every time it starts', a4: 'That\u2019s Chrome\u2019s standard notice for extensions installed outside the store. Close it with × and keep using it (pressing “Disable” turns it off).',
+    q5: 'How do I update?', a5: 'Download the new ZIP here and replace the folder in the same place. Then press 🔄 (reload) on Spoon Cast Jump in the extensions page. Your songs and playlists are kept.',
+    q6: 'How do I remove it?', a6: 'Press “Remove” on Spoon Cast Jump in the extensions page, then delete the folder.',
+    foot1: 'Spoon Cast Jump is an unofficial tool made by an individual and is not affiliated with Spoon (Spoon Radio).',
+    src: 'Source code (GitHub)', ver: 'version',
+    phH: '📱 On your phone right now?', phP: 'This extension is for Chrome on a computer. Copy the link and open it on your computer (sending it to yourself by email or chat is easiest).',
+    phCopy: 'Copy this page\u2019s link', phCopied: 'Copied'
+  }
+};
+
+let lang = (localStorage.getItem('scj-lang') || (navigator.language || 'ja')).toLowerCase().startsWith('ja') ? 'ja' : 'en';
+let ver = '';
+try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'ja' || q === 'en') lang = q; } catch (e) {}
+
+function apply() {
+  const d = T[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach((el) => { const v = d[el.dataset.t]; if (v !== undefined) el.innerHTML = v; });
+  document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  const v = document.getElementById('promo'); const want = `media/promo-${lang}.mp4`; if (!v.getAttribute('src').endsWith(want)) v.setAttribute('src', want);
+  document.getElementById('ver').textContent = ver ? `· ${d.ver} ${ver}` : '';
+}
+document.querySelectorAll('.langs button').forEach((b) => b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('scj-lang', lang); } catch (e) {} apply(); });
+
+document.getElementById('copyBtn').onclick = async (e) => {
+  try { await navigator.clipboard.writeText('chrome://extensions'); e.target.textContent = T[lang].copied; setTimeout(apply, 1500); } catch (err) {}
+};
+
+const isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+if (isPhone) { document.body.classList.add('is-phone'); document.getElementById('phone').hidden = false; }
+document.getElementById('phCopy').onclick = async (e) => {
+  const url = location.href.split('#')[0];
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Spoon Cast Jump', url }); return; }
+    await navigator.clipboard.writeText(url); e.target.textContent = T[lang].phCopied; setTimeout(apply, 1500);
+  } catch (err) {}
+};
+
+if (STORE_URL) { document.body.classList.add('has-store'); document.getElementById('storeTop').href = STORE_URL; }
+
+fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => { ver = 'v' + j.version; apply(); }).catch(() => {});
+fetch('media/promo-ja.mp4', { method: 'HEAD' }).then((r) => { if (r.ok) document.getElementById('videoBox').hidden = false; }).catch(() => {});
+apply();
+</script>
+</body>
+</html>

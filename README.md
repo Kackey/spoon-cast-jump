@@ -2,6 +2,11 @@
 
 [日本語](#日本語) | [English](#english)
 
+> **🎧 使ってみたい方はこちら → [ダウンロードと入れ方ガイド](https://kackey.github.io/spoon-cast-jump/)**
+> GitHubの操作は不要です。ZIPをダウンロードして、画面の案内どおりに進めるだけ（約2分）。
+>
+> **🎧 Just want to use it? → [Download & install guide](https://kackey.github.io/spoon-cast-jump/)** — no GitHub needed.
+
 ## 日本語
 
 Spoon（スプーン）のCAST（LIVEアーカイブ）で、**聞きたい曲だけを狙って再生する**Chrome拡張です。
@@ -20,11 +25,11 @@ Spoon（スプーン）のCAST（LIVEアーカイブ）で、**聞きたい曲�
 
 特定の配信者専用ではなく、どのCASTでも使えます。
 
-### インストール（開発版）
+### インストール
 
-1. このリポジトリをダウンロード（またはclone）して展開する
-2. Chromeで `chrome://extensions` を開き、右上の「デベロッパーモード」をオンにする
-3. 「パッケージ化されていない拡張機能を読み込む」で、`manifest.json` のあるフォルダを選ぶ
+**ふつうに使う方は [ダウンロードと入れ方ガイド](https://kackey.github.io/spoon-cast-jump/) へ。** ZIPをダウンロードして、図つきの手順どおりに進めればOKです。入れると「ようこそ」ページが開き、ボタン1つでサンプルのセトリを試せます。
+
+開発する方は、このリポジトリをcloneして `chrome://extensions` →「デベロッパーモード」オン →「パッケージ化されていない拡張機能を読み込む」でリポジトリのフォルダを選びます。
 
 ### 使い方
 
@@ -76,8 +81,13 @@ https://kackey.github.io/spoon-setlists/25-san.json
 ### 開発
 
 ```sh
-node --test test/*.test.js
+node --test test/*.test.js      # テスト
+python3 scripts/build_zip.py     # 配布用ZIP（docs/spoon-cast-jump.zip）と docs/version.json を作る
 ```
+
+- 配布サイトは `docs/`（GitHub Pages：Settings → Pages → Branch `main` / フォルダ `/docs`）
+- バージョンを上げたら `manifest.json` の `version` を変えて `build_zip.py` を実行し、`docs/` ごとコミット
+- Chromeウェブストアに公開したら、`docs/index.html` の `STORE_URL` にストアのURLを入れると、ボタンが「Chromeに追加」に変わり、ZIPの手順は隠れます
 
 ## English
 
@@ -95,11 +105,11 @@ A Chrome extension that lets you **play just the songs you want** from Spoon CAS
 - **Subscribe** to setlist JSON files hosted anywhere CORS allows (GitHub raw, Gist raw…)
 - Japanese / English UI
 
-### Install (developer mode)
+### Install
 
-1. Download or clone this repository
-2. Open `chrome://extensions` and turn on Developer mode
-3. Click "Load unpacked" and choose the folder that contains `manifest.json`
+**Go to the [download & install guide](https://kackey.github.io/spoon-cast-jump/)**: download the ZIP and follow the illustrated steps. A welcome page opens after install, with a one-click sample setlist to try.
+
+Developers: clone this repository, open `chrome://extensions`, turn on Developer mode and "Load unpacked" the repository folder. `python3 scripts/build_zip.py` builds the ZIP and `docs/version.json` for the site in `docs/` (GitHub Pages).
 
 ### Use
 

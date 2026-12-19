@@ -8,22 +8,12 @@ async function getAll() {
   return { own: got.own || {}, sources: got.sources || [], playlists: L.normalizePlaylists(got.playlists), settings: Object.assign({ lang: 'auto', collapsed: false }, got.settings || {}) };
 }
 
-async function fetchSource(url) {
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    const { casts, errors } = L.normalizeData(json);
-    return { url, name: json.name || '', casts, fetchedAt: Date.now(), error: null, warnings: errors.slice(0, 5) };
-  } catch (e) {
-    return { url, casts: {}, fetchedAt: Date.now(), error: String(e.message || e) };
-  }
-}
+const fetchSource = (url) => L.fetchSource(url);
 
 async function render() {
   const d = await getAll();
   t = self.SCJ_I18N.makeT(d.settings.lang);
-  for (const id of ['srcHead', 'srcHelp', 'srcAdd', 'plHead', 'ioHead', 'ioImport', 'ioExport', 'ioClear', 'langHead', 'langAuto']) $(id).textContent = t(id);
+  for (const id of ['guideLink', 'srcHead', 'srcHelp', 'srcAdd', 'plHead', 'ioHead', 'ioImport', 'ioExport', 'ioClear', 'langHead', 'langAuto']) $(id).textContent = t(id);
   $('h1').textContent = t('optTitle');
   document.title = t('optTitle');
   $('lang').value = d.settings.lang;

@@ -150,3 +150,20 @@ test('endAction with repeat', () => {
   assert.equal(L.nextRepeat('one'), 'off');
   assert.equal(L.nextRepeat(undefined), 'off');
 });
+
+test('fetchSource / upsertSource', async () => {
+  const ok = async () => ({ ok: true, json: async () => ({ name: 'n', casts: { '1': { songs: [{ title: 'a', start: '0:10' }] } } }) });
+  const src = await L.fetchSource('https://x/a.json', ok);
+  assert.equal(src.error, null);
+  assert.equal(src.name, 'n');
+  assert.equal(src.casts['1'].songs[0].start, 10);
+  const bad = await L.fetchSource('https://x/b.json', async () => ({ ok: false, status: 404 }));
+  assert.equal(bad.error, 'HTTP 404');
+  const thrown = await L.fetchSource('https://x/c.json', async () => { throw new Error('offline'); });
+  assert.equal(thrown.error, 'offline');
+  let list = L.upsertSource([], src);
+  list = L.upsertSource(list, Object.assign({}, src, { name: 'm' }));
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, 'm');
+  assert.ok(/^https:/.test(L.SAMPLE.url));
+});

@@ -27,7 +27,7 @@
   };
 
   // ---------- state ----------
-  let data = { own: {}, sources: [], queue: { items: [], pos: -1 }, playlists: [], settings: { lang: 'auto', collapsed: false, repeat: 'off' } };
+  let data = { own: {}, sources: [], queue: { items: [], pos: -1 }, playlists: [], settings: { lang: 'auto', collapsed: false, repeat: 'off', tipsDone: false } };
   let t = (k) => k;
   let castId = null;
   let resolved = null;        // { cast, from }
@@ -47,7 +47,7 @@
     data.sources = got.sources || [];
     data.queue = got.queue || { items: [], pos: -1 };
     data.playlists = L.normalizePlaylists(got.playlists);
-    data.settings = Object.assign({ lang: 'auto', collapsed: false, repeat: 'off' }, got.settings || {});
+    data.settings = Object.assign({ lang: 'auto', collapsed: false, repeat: 'off', tipsDone: false }, got.settings || {});
     t = self.SCJ_I18N.makeT(data.settings.lang);
   }
   const save = (key) => store.set({ [key]: data[key] });
@@ -422,6 +422,40 @@
     return box;
   }
 
+  // ---------- first-run help ----------
+  const openGuide = () => { if (!alive()) { shutdown(); return; } chrome.runtime.sendMessage({ op: 'welcome' }).catch(() => {}); };
+
+  function tipsView() {
+    if (data.settings.tipsDone || editing) return null;
+    return h('div', { class: 'tips' },
+      h('strong', {}, `👋 ${t('tipHead')}`),
+      h('ol', {}, h('li', {}, t('tip1')), h('li', {}, t('tip2')), h('li', {}, t('tip3'))),
+      h('div', { class: 'tipbtns' },
+        h('button', { class: 'linkish', onclick: openGuide }, t('tipMore')),
+        h('button', { class: 'primary', onclick: () => { data.settings.tipsDone = true; save('settings'); } }, t('tipOk'))));
+  }
+
+  async function trySample() {
+    const src = await L.fetchSource(L.SAMPLE.url);
+    if (src.error) { alertMsg(`${t('sampleFail')}: ${src.error}`); return; }
+    data.sources = L.upsertSource(data.sources, src);
+    await store.set({ sources: data.sources });
+    if (castId !== L.SAMPLE.castId && !src.casts[castId]) {
+      alertMsg(t('sampleAdded'));
+      setTimeout(() => location.assign(location.pathname.replace(/\/cast\/\d+.*/, `/cast/${L.SAMPLE.castId}`)), 1200);
+    }
+  }
+
+  function emptyView() {
+    const hasSample = data.sources.some((s) => s.url === L.SAMPLE.url);
+    return h('div', { class: 'empty' },
+      h('p', {}, t('noSongs')),
+      h('p', { class: 'hint0' }, t('noSongsHow')),
+      h('div', { class: 'emptybtns' },
+        h('button', { class: 'addbtn0', onclick: () => { editing = true; form = { idx: null, title: '', artist: '', start: L.formatTime(player.t), end: '' }; render(); } }, `✎ ${t('addMine')}`),
+        hasSample ? null : h('button', { class: 'primary', onclick: trySample }, `♪ ${t('trySample')}`)));
+  }
+
   // Lists that scroll on their own; their positions survive re-renders.
   const SCROLLERS = ['.songs', '.queue ol', '.saved ul'];
 
@@ -447,12 +481,14 @@
         h('span', { class: 'sub' }, fromLabel),
         h('span', { class: 'grow' }),
         h('button', { title: editing ? t('done') : (resolved && resolved.from !== 'own' ? t('editCopy') : t('edit')), onclick: () => { editing = !editing; form = null; render(); } }, editing ? t('done') : '✎'),
+        h('button', { title: t('help'), 'aria-label': t('help'), onclick: () => { data.settings.tipsDone = false; save('settings'); } }, '?'),
         h('button', { title: t('settings'), onclick: () => { if (!alive()) { shutdown(); return; } chrome.runtime.sendMessage({ op: 'options' }).catch(() => {}); } }, '⚙'),
         h('button', { title: t('collapse'), onclick: () => { data.settings.collapsed = true; save('settings'); } }, '–')),
       h('div', { class: 'status' }),
+      tipsView(),
       h('div', { class: 'body' },
         h('div', { class: 'col left' },
-          list.length ? h('ul', { class: 'songs' }, list.map(songRow)) : h('p', { class: 'empty' }, t('noSongs')),
+          list.length ? h('ul', { class: 'songs' }, list.map(songRow)) : (editing ? h('p', { class: 'empty' }, t('noSongs')) : emptyView()),
           editing ? (form ? formView() : h('button', { class: 'addbtn', onclick: () => { form = { idx: null, title: '', artist: '', start: L.formatTime(player.t), end: '' }; render(); } }, `＋ ${t('addSong')}`)) : null),
         h('div', { class: 'col right' },
           queueView(),
@@ -569,6 +605,13 @@
     .is-playing .eq .b2 { animation-delay: -.3s; } .is-playing .eq .b3 { animation-delay: -.6s; }
     @keyframes scj-eq { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
     @media (prefers-reduced-motion: reduce) { .is-playing .eq rect { animation: none; } }
+    .tips { flex: none; margin: 8px 10px 0; padding: 8px 12px; background: #fff7ed; border: 1px solid #ffd2c2; border-radius: 10px; font-size: 12px; }
+    .tips ol { margin: 4px 0 6px; padding-left: 20px; } .tips li { margin: 2px 0; }
+    .tipbtns { display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
+    .linkish { border: 0; background: transparent; color: #c2410c; cursor: pointer; text-decoration: underline; font-size: 12px; padding: 0; }
+    .empty p { margin: 0 0 6px; } .hint0 { color: #777; font-size: 12px; }
+    .emptybtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .addbtn0 { background: #f3f4f6; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
     .hint { margin: 0; padding: 0 10px 8px; color: #777; font-size: 12px; }
     .plname { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; }
     .msg { font-size: 12px; color: #15803d; padding: 0 10px; flex: none; }
@@ -586,7 +629,7 @@
       .btns button:not(.primary), .now, .addbtn { background: #333; color: #eee; } .form input, .plname { background: #2a2a2a; color: #eee; border-color: #444; }
       .acts .addpl { color: #ffb39c; } .acts .addpl:hover { background: #4a2a1f; }
       .tp { color: #eee; } .tp:hover { background: #2a2220; } .transport { border-color: #333; } .queue li.nowp { background: #4a2a1f; } .queue li.nowp .title { color: #ffb39c; }
-      .status:not(:empty) { background: #3a2a10; } .left, .saved, .form { border-color: #333; }
+      .status:not(:empty) { background: #3a2a10; } .tips { background: #2e2118; border-color: #5a3a2a; } .linkish { color: #ffb39c; } .hint0 { color: #aaa; } .addbtn0 { background: #333; color: #eee; } .left, .saved, .form { border-color: #333; }
     }`;
 
   // ---------- page tracking ----------
