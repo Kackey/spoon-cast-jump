@@ -152,6 +152,7 @@
     next: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1"/><path d="M5 5.6v12.8a1 1 0 0 0 1.5.86l8.9-6.16a1.3 1.3 0 0 0 0-2.2L6.5 4.74A1 1 0 0 0 5 5.6z"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8v14.4a1 1 0 0 0 1.5.86l11-7.2a1 1 0 0 0 0-1.72l-11-7.2A1 1 0 0 0 8 4.8z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
+    add: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.6v8.8M7.6 12h8.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
     eq: '<svg class="eq" viewBox="0 0 16 16" aria-hidden="true"><rect class="b1" x="1.5" y="4" width="3" height="10" rx="1"/><rect class="b2" x="6.5" y="2" width="3" height="12" rx="1"/><rect class="b3" x="11.5" y="6" width="3" height="8" rx="1"/></svg>'
   };
   const icon = (name, cls = 'ic') => { const sp = document.createElement('span'); sp.className = cls; sp.innerHTML = ICONS[name]; return sp; };
@@ -182,7 +183,7 @@
             h('button', { title: t('edit'), onclick: () => { form = { idx: i, title: s.title, artist: s.artist, start: L.formatTime(s.start), end: s.end !== undefined ? L.formatTime(s.end) : '' }; render(); } }, '✎'),
             h('button', { title: t('remove'), onclick: () => deleteSong(i) }, '🗑'))
         : h('span', { class: 'acts' },
-            h('button', { title: t('add'), onclick: () => { data.queue.items.push({ castId, castTitle: resolved.cast.title || pageTitle(), ...s }); save('queue'); } }, '＋'))
+            h('button', { class: 'addpl', title: t('add'), 'aria-label': t('add'), onclick: () => { data.queue.items.push({ castId, castTitle: resolved.cast.title || pageTitle(), ...s }); save('queue'); } }, icon('add')))
     );
     return row;
   }
@@ -467,6 +468,9 @@
     .song { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; }
     .song:hover { background: #fff3ee; }
     .song.playing { background: #ffe4d9; }
+    .acts .addpl { color: #c2410c; display: inline-flex; padding: 2px; border-radius: 50%; }
+    .acts .addpl:hover { background: #ffe4d9; }
+    .acts .addpl svg { width: 20px; height: 20px; }
     .song .link { border: 0; background: transparent; cursor: pointer; padding: 2px; font-size: 13px; opacity: .6; flex: none; }
     .song .link:hover { opacity: 1; }
     .song .time { font-variant-numeric: tabular-nums; border: 1px solid #ffb39c; background: #fff; color: #c2410c; border-radius: 6px; padding: 2px 6px; cursor: pointer; min-width: 58px; }
@@ -541,6 +545,7 @@
       .song.playing, .queue li.cur, .saved li.cur { background: #4a2a1f; }
       .song .time { background: #1f1f1f; } .artist, .sub2, .hint { color: #aaa; }
       .btns button:not(.primary), .now, .addbtn { background: #333; color: #eee; } .form input, .plname { background: #2a2a2a; color: #eee; border-color: #444; }
+      .acts .addpl { color: #ffb39c; } .acts .addpl:hover { background: #4a2a1f; }
       .tp { color: #eee; } .tp:hover { background: #2a2220; } .transport { border-color: #333; } .queue li.nowp { background: #4a2a1f; } .queue li.nowp .title { color: #ffb39c; }
       .status:not(:empty) { background: #3a2a10; } footer { color: #bbb; } .left, .saved, footer, .form { border-color: #333; }
     }`;
