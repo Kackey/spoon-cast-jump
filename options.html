@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Spoon Cast Jump</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; color: #222; font-size: 14px; }
+  h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 28px; border-bottom: 2px solid #ff5b2e; padding-bottom: 4px; }
+  .help { color: #666; font-size: 13px; }
+  .row { display: flex; gap: 8px; margin: 8px 0; align-items: center; }
+  input[type=url] { flex: 1; padding: 6px 8px; border: 1px solid #ccc; border-radius: 6px; }
+  button { background: #f3f4f6; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button.primary { background: #ff5b2e; color: #fff; }
+  ul { padding-left: 0; list-style: none; } li.src { border: 1px solid #eee; border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .url { word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px; }
+  .meta { color: #666; font-size: 12px; } .err { color: #b91c1c; font-size: 12px; } .ok { color: #15803d; }
+  @media (prefers-color-scheme: dark) { body { background: #181818; color: #eee; } button { background: #333; color: #eee; } li.src { border-color: #333; } input { background: #222; color: #eee; } }
+</style>
+</head>
+<body>
+  <h1 id="h1"></h1>
+
+  <h2 id="srcHead"></h2>
+  <p class="help" id="srcHelp"></p>
+  <div class="row"><input type="url" id="srcUrl" placeholder="https://raw.githubusercontent.com/…/setlists.json"><button class="primary" id="srcAdd"></button></div>
+  <ul id="srcList"></ul>
+
+  <h2 id="ioHead"></h2>
+  <p class="meta" id="ownCount"></p>
+  <div class="row">
+    <button id="ioImport"></button><input type="file" id="file" accept="application/json,.json" hidden>
+    <button id="ioExport"></button>
+    <button id="ioClear"></button>
+  </div>
+  <p id="ioMsg"></p>
+
+  <h2 id="langHead"></h2>
+  <select id="lang"><option value="auto" id="langAuto"></option><option value="ja">日本語</option><option value="en">English</option></select>
+
+  <script src="src/lib.js"></script>
+  <script src="src/i18n.js"></script>
+  <script src="src/options.js"></script>
+</body>
+</html>

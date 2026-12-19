@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Spoon Cast Jump",
+  "version": "0.1.0",
+  "description": "__MSG_extDesc__",
+  "default_locale": "en",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.spooncast.net/*"],
+      "js": ["src/hook.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.spooncast.net/*"],
+      "js": ["src/lib.js", "src/i18n.js", "src/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "Spoon Cast Jump"
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  }
+}

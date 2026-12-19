@@ -1,0 +1,14 @@
+{
+  "schema": "spoon-cast-jump/1",
+  "name": "Example setlists",
+  "casts": {
+    "1234567": {
+      "title": "Example LIVE archive",
+      "songs": [
+        { "title": "First song", "artist": "Artist A", "start": "3:12", "end": "7:45" },
+        { "title": "Second song", "artist": "Artist B", "start": "12:30", "end": "16:58" },
+        { "title": "Third song", "artist": "Artist C", "start": "1:02:10" }
+      ]
+    }
+  }
+}

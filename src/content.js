@@ -1,0 +1,325 @@
+// Panel shown on spooncast.net. Talks to src/hook.js (page world) via postMessage.
+(() => {
+  if (window.__scjContent) return;
+  window.__scjContent = true;
+
+  const L = self.SCJ;
+  const TAG = '__scj';
+  const store = chrome.storage.local;
+
+  // ---------- state ----------
+  let data = { own: {}, sources: [], queue: { items: [], pos: -1 }, settings: { mode: 'stop', lang: 'auto', collapsed: false } };
+  let t = (k) => k;
+  let castId = null;
+  let resolved = null;        // { cast, from }
+  let player = { ready: false, t: 0, dur: NaN, paused: true };
+  let target = null;          // { start, end?, queuePos? } the song we jumped to
+  let editing = false;
+  let form = null;            // { idx|null, title, artist, start, end }
+  let blocked = false;
+
+  const send = (op, extra = {}) => window.postMessage({ [TAG]: 'cmd', op, ...extra }, '*');
+
+  async function load() {
+    const got = await store.get(['own', 'sources', 'queue', 'settings']);
+    data.own = got.own || {};
+    data.sources = got.sources || [];
+    data.queue = got.queue || { items: [], pos: -1 };
+    data.settings = Object.assign({ mode: 'stop', lang: 'auto', collapsed: false }, got.settings || {});
+    t = self.SCJ_I18N.makeT(data.settings.lang);
+  }
+  const save = (key) => store.set({ [key]: data[key] });
+
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (area !== 'local') return;
+    await load();
+    resolve();
+    render();
+  });
+
+  function resolve() {
+    resolved = castId ? L.resolveCast(castId, data.own, data.sources) : null;
+  }
+  const songs = () => (resolved ? resolved.cast.songs : []);
+
+  // ---------- playback ----------
+  function jumpTo(song, queuePos) {
+    // "armed" turns true once playback actually reaches the start; until then
+    // states from before the seek (e.g. t=0 on a fresh page) are ignored.
+    target = { start: song.start, end: song.end, queuePos, armed: false, since: Date.now() };
+    blocked = false;
+    send('seek', { t: Math.max(0, song.start), play: true });
+    if (queuePos !== undefined) { data.queue.pos = queuePos; save('queue'); }
+    render();
+  }
+
+  function playQueueItem(pos) {
+    const item = data.queue.items[pos];
+    if (!item) return;
+    if (item.castId === castId) return jumpTo(item, pos);
+    data.queue.pos = pos;
+    store.set({ queue: data.queue, pending: { castId: item.castId, start: item.start, end: item.end, queuePos: pos } })
+      .then(() => location.assign(location.pathname.replace(/\/cast\/\d+.*/, `/cast/${item.castId}`)));
+  }
+
+  function onState(s) {
+    if (s.blocked) { blocked = true; renderStatus(); return; }
+    player = s;
+    if (s.ready && !s.paused) blocked = false;
+    if (target && s.ready && !target.armed) {
+      if (Math.abs(s.t - target.start) < 3) target.armed = true;
+      else if (Date.now() - target.since > 60000) target = null;
+    }
+    if (target && s.ready && target.armed) {
+      const away = s.t < target.start - 3 || (target.end !== undefined && s.t > target.end + 3);
+      if (away) {
+        target = null;
+      } else {
+        const hasNext = target.queuePos !== undefined && target.queuePos + 1 < data.queue.items.length;
+        const act = L.endAction(target, s.t, data.settings.mode, hasNext);
+        if (act === 'pause') { send('pause'); target = null; }
+        else if (act === 'next') { const p = target.queuePos + 1; target = null; playQueueItem(p); }
+      }
+    }
+    renderProgress();
+  }
+
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || !e.data || e.data[TAG] !== 'state') return;
+    onState(e.data);
+  });
+
+  // ---------- data edits ----------
+  function ensureOwn() {
+    if (!castId) return null;
+    if (!data.own[castId]) {
+      const base = resolved ? JSON.parse(JSON.stringify(resolved.cast)) : { songs: [] };
+      data.own[castId] = base;
+    }
+    return data.own[castId];
+  }
+
+  function saveForm() {
+    const start = L.parseTime(form.start);
+    const end = form.end === '' ? null : L.parseTime(form.end);
+    if (!form.title.trim()) return alertMsg(t('needTitle'));
+    if (start === null || (form.end !== '' && end === null)) return alertMsg(t('badTime'));
+    const song = L.normSong({ title: form.title, artist: form.artist, start, end });
+    const own = ensureOwn();
+    if (form.idx === null) own.songs.push(song); else own.songs[form.idx] = song;
+    own.songs.sort((a, b) => a.start - b.start);
+    if (!own.title) own.title = pageTitle();
+    form = null;
+    save('own');
+  }
+
+  function deleteSong(i) {
+    const own = ensureOwn();
+    own.songs.splice(i, 1);
+    save('own');
+  }
+
+  const pageTitle = () => (document.title || '').replace(/\s*-\s*Spoon Radio\s*$/, '').trim();
+
+  // ---------- UI ----------
+  const host = document.createElement('div');
+  host.id = 'scj-host';
+  const root = host.attachShadow({ mode: 'open' });
+  let msgTimer = null;
+
+  function h(tag, attrs = {}, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v !== false && v !== null && v !== undefined) el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
+    return el;
+  }
+
+  function alertMsg(text) {
+    const box = root.querySelector('.msg');
+    if (!box) return;
+    box.textContent = text;
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => { box.textContent = ''; }, 3000);
+  }
+
+  function jumpLink(start) {
+    const prefix = location.pathname.replace(/\/cast\/.*/, '');
+    return `${location.origin}${prefix}/cast/${castId}#t=${L.formatTime(start)}`;
+  }
+
+  function songRow(s, i) {
+    const row = h('li', { class: 'song', 'data-i': i },
+      h('button', { class: 'time', title: t('jump'), onclick: () => jumpTo(s) }, L.formatTime(s.start)),
+      h('div', { class: 'name', onclick: () => jumpTo(s) },
+        h('div', { class: 'title' }, s.title),
+        s.artist ? h('div', { class: 'artist' }, s.artist) : null),
+      editing
+        ? h('span', { class: 'acts' },
+            h('button', { title: t('edit'), onclick: () => { form = { idx: i, title: s.title, artist: s.artist, start: L.formatTime(s.start), end: s.end !== undefined ? L.formatTime(s.end) : '' }; render(); } }, '✎'),
+            h('button', { title: t('remove'), onclick: () => deleteSong(i) }, '🗑'))
+        : h('span', { class: 'acts' },
+            h('button', { title: t('add'), onclick: () => { data.queue.items.push({ castId, castTitle: resolved.cast.title || pageTitle(), ...s }); save('queue'); } }, '＋'),
+            h('button', { title: t('copyLink'), onclick: () => navigator.clipboard.writeText(jumpLink(s.start)).then(() => alertMsg(t('copied'))) }, '🔗'))
+    );
+    return row;
+  }
+
+  function formView() {
+    const nowBtn = (key) => h('button', { class: 'now', onclick: () => { form[key] = L.formatTime(player.t); render(); } }, t('now'));
+    const input = (key, ph) => h('input', { value: form[key], placeholder: ph, oninput: (e) => { form[key] = e.target.value; } });
+    return h('div', { class: 'form' },
+      input('title', t('title')),
+      input('artist', t('artist')),
+      h('div', { class: 'timerow' }, h('label', {}, t('start')), input('start', '0:00'), nowBtn('start')),
+      h('div', { class: 'timerow' }, h('label', {}, t('end')), input('end', '—'), nowBtn('end')),
+      h('div', { class: 'btns' },
+        h('button', { class: 'primary', onclick: saveForm }, t('save')),
+        h('button', { onclick: () => { form = null; render(); } }, t('cancel'))));
+  }
+
+  function queueView() {
+    const q = data.queue;
+    if (!q.items.length) return null;
+    return h('details', { class: 'queue', open: true },
+      h('summary', {}, `${t('queue')} (${q.items.length})`),
+      h('ol', {}, q.items.map((it, i) =>
+        h('li', { class: i === q.pos ? 'cur' : '' },
+          h('button', { class: 'name', onclick: () => playQueueItem(i) },
+            h('span', { class: 'title' }, it.title),
+            h('span', { class: 'artist' }, ` ${it.artist ? '/ ' + it.artist : ''}${it.castId !== castId ? ' · #' + it.castId : ''}`)),
+          h('button', { title: t('remove'), onclick: () => { q.items.splice(i, 1); if (q.pos >= i) q.pos--; save('queue'); } }, '×')))),
+      h('div', { class: 'btns' },
+        h('button', { class: 'primary', onclick: () => playQueueItem(Math.max(0, q.pos + 1 < q.items.length ? q.pos + 1 : 0)) }, t('playQueue')),
+        h('button', { onclick: () => { data.queue = { items: [], pos: -1 }; save('queue'); } }, t('clear'))));
+  }
+
+  function render() {
+    root.textContent = '';
+    root.append(h('style', {}, CSS));
+    if (!castId) { host.remove(); return; }
+    if (!host.isConnected) document.documentElement.append(host);
+
+    if (data.settings.collapsed) {
+      const n = songs().length;
+      root.append(h('button', { class: 'pill', onclick: () => { data.settings.collapsed = false; save('settings'); } }, `♪ ${t('open')}${n ? ` (${n})` : ''}`));
+      return;
+    }
+
+    const list = songs();
+    const fromLabel = resolved ? (resolved.from === 'own' ? t('own') : t('fromSource')) : '';
+    const panel = h('div', { class: 'panel' },
+      h('header', {},
+        h('strong', {}, `♪ ${t('songs')}`),
+        h('span', { class: 'sub' }, fromLabel),
+        h('span', { class: 'grow' }),
+        h('button', { title: editing ? t('done') : (resolved && resolved.from !== 'own' ? t('editCopy') : t('edit')), onclick: () => { editing = !editing; form = null; render(); } }, editing ? t('done') : '✎'),
+        h('button', { title: t('settings'), onclick: () => chrome.runtime.sendMessage({ op: 'options' }) }, '⚙'),
+        h('button', { title: t('collapse'), onclick: () => { data.settings.collapsed = true; save('settings'); } }, '–')),
+      h('div', { class: 'status' }),
+      list.length ? h('ul', { class: 'songs' }, list.map(songRow)) : h('p', { class: 'empty' }, t('noSongs')),
+      editing ? (form ? formView() : h('button', { class: 'addbtn', onclick: () => { form = { idx: null, title: '', artist: '', start: L.formatTime(player.t), end: '' }; render(); } }, `＋ ${t('addSong')}`)) : null,
+      queueView(),
+      h('footer', {},
+        h('label', {}, `${t('atEnd')}: `,
+          h('select', { onchange: (e) => { data.settings.mode = e.target.value; save('settings'); } },
+            ['stop', 'continue', 'queue'].map((m) => h('option', { value: m, selected: data.settings.mode === m }, t('mode' + m[0].toUpperCase() + m.slice(1))))))),
+      h('div', { class: 'msg' }));
+    root.append(panel);
+    renderStatus();
+    renderProgress();
+  }
+
+  function renderStatus() {
+    const box = root.querySelector('.status');
+    if (!box) return;
+    box.textContent = blocked ? t('blocked') : (!player.ready && songs().length ? t('noAudio') : '');
+  }
+
+  function renderProgress() {
+    renderStatus();
+    const list = songs();
+    const cur = player.ready ? L.songAt(list, player.t) : -1;
+    root.querySelectorAll('li.song').forEach((li) => li.classList.toggle('playing', Number(li.dataset.i) === cur));
+  }
+
+  const CSS = `
+    :host { all: initial; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif; }
+    .pill, .panel { position: fixed; right: 16px; bottom: 16px; z-index: 2147483646; }
+    .pill { background: #ff5b2e; color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+    .panel { width: 320px; max-height: 70vh; display: flex; flex-direction: column; background: #fff; color: #222; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.25); font-size: 13px; overflow: hidden; }
+    header { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #ff5b2e; color: #fff; }
+    header button { background: transparent; color: #fff; border: 0; cursor: pointer; font-size: 14px; padding: 2px 4px; }
+    .sub { font-size: 11px; opacity: .85; } .grow { flex: 1; }
+    .status { color: #b45309; font-size: 12px; padding: 0 10px; }
+    .status:not(:empty) { padding: 6px 10px; background: #fff7ed; }
+    .songs { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; }
+    .song { display: flex; align-items: center; gap: 8px; padding: 5px 10px; }
+    .song:hover { background: #fff3ee; }
+    .song.playing { background: #ffe4d9; }
+    .song .time { font-variant-numeric: tabular-nums; border: 1px solid #ffb39c; background: #fff; color: #c2410c; border-radius: 6px; padding: 2px 6px; cursor: pointer; min-width: 58px; }
+    .song .name { flex: 1; cursor: pointer; min-width: 0; }
+    .title { font-weight: 600; } .artist { color: #777; font-size: 11px; }
+    .song .title, .song .artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acts button { border: 0; background: transparent; cursor: pointer; padding: 2px 3px; font-size: 13px; }
+    .empty { padding: 10px; color: #666; margin: 0; }
+    .form { padding: 8px 10px; display: grid; gap: 6px; border-top: 1px solid #eee; }
+    .form input { width: 100%; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; }
+    .timerow { display: flex; gap: 6px; align-items: center; } .timerow label { width: 36px; }
+    .btns { display: flex; gap: 6px; padding: 6px 10px; }
+    button.primary { background: #ff5b2e; color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+    .btns button:not(.primary), .now, .addbtn { background: #f3f4f6; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+    .addbtn { margin: 6px 10px; }
+    .queue { border-top: 1px solid #eee; max-height: 30vh; overflow-y: auto; }
+    .queue summary { padding: 6px 10px; cursor: pointer; font-weight: 600; }
+    .queue ol { margin: 0; padding: 0 10px 0 28px; }
+    .queue li { display: flex; align-items: center; }
+    .queue li.cur { background: #ffe4d9; }
+    .queue .name { flex: 1; text-align: left; border: 0; background: transparent; cursor: pointer; padding: 3px 0; font-size: 12px; }
+    .queue li > button:last-child { border: 0; background: transparent; cursor: pointer; }
+    footer { padding: 6px 10px; border-top: 1px solid #eee; color: #555; font-size: 12px; }
+    footer select { font-size: 12px; }
+    .msg { font-size: 12px; color: #15803d; padding: 0 10px; }
+    .msg:not(:empty) { padding: 4px 10px 8px; }
+    @media (prefers-color-scheme: dark) {
+      .panel { background: #1f1f1f; color: #eee; } .song:hover { background: #2a2220; } .song.playing, .queue li.cur { background: #4a2a1f; }
+      .song .time { background: #1f1f1f; } .artist { color: #aaa; }
+      .btns button:not(.primary), .now, .addbtn { background: #333; color: #eee; } .form input { background: #2a2a2a; color: #eee; border-color: #444; }
+      .status:not(:empty) { background: #3a2a10; } .queue .name { color: #eee; } footer { color: #bbb; }
+    }`;
+
+  // ---------- page tracking ----------
+  async function onRoute() {
+    const id = L.castIdFromPath(location.pathname);
+    if (id === castId) return;
+    castId = id;
+    target = null; editing = false; form = null; blocked = false;
+    resolve();
+    render();
+    if (!castId) return;
+    send('state');
+    const { pending } = await store.get('pending');
+    if (pending && pending.castId === castId) {
+      await store.remove('pending');
+      jumpTo(pending, pending.queuePos);
+      return;
+    }
+    const ht = L.timeFromHash(location.hash);
+    if (ht !== null) jumpTo({ start: ht });
+  }
+
+  (async () => {
+    await load();
+    await onRoute();
+    let last = location.href;
+    setInterval(() => { if (location.href !== last) { last = location.href; onRoute(); } }, 500);
+    window.addEventListener('hashchange', () => {
+      const ht = L.timeFromHash(location.hash);
+      if (castId && ht !== null) jumpTo({ start: ht });
+    });
+  })();
+})();

@@ -1,0 +1,53 @@
+(function (root) {
+  const dict = {
+    ja: {
+      songs: '曲リスト', queue: 'キュー', noSongs: 'このCASTの曲はまだ登録されていません。',
+      noAudio: 'プレイヤーの再生ボタンを一度押すと、曲へジャンプできるようになります。',
+      blocked: 'ブラウザが自動再生を止めました。プレイヤーの再生ボタンを押してください。',
+      jump: 'この曲へ', add: 'キューに追加', remove: '削除', edit: '編集', done: '完了',
+      addSong: '曲を追加', title: '曲名', artist: 'アーティスト', start: '開始', end: '終了',
+      now: '今', save: '保存', cancel: 'やめる', playQueue: 'キューを再生', clear: '空にする',
+      atEnd: '曲の終わりで', modeStop: '止める', modeContinue: 'そのまま流す', modeQueue: 'キューの次へ',
+      fromSource: '購読データ', own: '自分のデータ', copyLink: '頭出しリンクをコピー', copied: 'コピーしました',
+      settings: '設定', collapse: '閉じる', open: '曲', badTime: '時刻は 1:02:03 / 62:03 / 3723 の形で',
+      needTitle: '曲名を入れてください', editCopy: '購読データを自分用にコピーして編集します',
+      // options page
+      optTitle: 'Spoon Cast Jump の設定', srcHead: '購読するセトリデータ（URL）',
+      srcHelp: 'GitHubなどに置いたJSONのURL（raw）を登録すると、そのCASTの曲リストが自動で出ます。',
+      srcAdd: '追加', srcRefresh: '再読み込み', srcRemove: '削除', srcCasts: 'CAST',
+      ioHead: '自分のデータ', ioImport: 'JSONを読み込む', ioExport: 'JSONを書き出す', ioClear: '自分のデータを全部消す',
+      ioConfirm: '自分で登録したデータをすべて消します。よろしいですか？',
+      ioImported: '件のCASTを読み込みました', langHead: '表示言語', langAuto: '自動',
+      errFetch: '読み込めませんでした', ownCount: '登録済みCAST'
+    },
+    en: {
+      songs: 'Songs', queue: 'Queue', noSongs: 'No songs registered for this CAST yet.',
+      noAudio: 'Press the player\u2019s play button once, then you can jump to songs.',
+      blocked: 'The browser blocked autoplay. Press the player\u2019s play button.',
+      jump: 'Play', add: 'Add to queue', remove: 'Delete', edit: 'Edit', done: 'Done',
+      addSong: 'Add song', title: 'Title', artist: 'Artist', start: 'Start', end: 'End',
+      now: 'Now', save: 'Save', cancel: 'Cancel', playQueue: 'Play queue', clear: 'Clear',
+      atEnd: 'At song end', modeStop: 'Stop', modeContinue: 'Keep playing', modeQueue: 'Next in queue',
+      fromSource: 'Subscribed', own: 'Mine', copyLink: 'Copy jump link', copied: 'Copied',
+      settings: 'Settings', collapse: 'Close', open: 'Songs', badTime: 'Use 1:02:03, 62:03 or 3723',
+      needTitle: 'Enter a title', editCopy: 'Copies the subscribed list to your own data for editing',
+      optTitle: 'Spoon Cast Jump settings', srcHead: 'Subscribed setlist data (URLs)',
+      srcHelp: 'Add the raw URL of a JSON file (e.g. on GitHub) and its CASTs show their song lists automatically.',
+      srcAdd: 'Add', srcRefresh: 'Reload', srcRemove: 'Remove', srcCasts: 'CASTs',
+      ioHead: 'My data', ioImport: 'Import JSON', ioExport: 'Export JSON', ioClear: 'Delete all my data',
+      ioConfirm: 'Delete all setlists you registered yourself?',
+      ioImported: 'CASTs imported', langHead: 'Language', langAuto: 'Auto',
+      errFetch: 'Could not load', ownCount: 'CASTs registered'
+    }
+  };
+  function pickLang(pref) {
+    if (pref === 'ja' || pref === 'en') return pref;
+    const nav = (typeof navigator !== 'undefined' && navigator.language) || 'en';
+    return nav.toLowerCase().startsWith('ja') ? 'ja' : 'en';
+  }
+  function makeT(pref) {
+    const lang = pickLang(pref);
+    return (k) => (dict[lang] && dict[lang][k]) || dict.en[k] || k;
+  }
+  root.SCJ_I18N = { dict, pickLang, makeT };
+})(typeof self !== 'undefined' ? self : this);
