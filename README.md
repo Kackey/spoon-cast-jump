@@ -51,6 +51,17 @@ Spoon（スプーン）のCAST（LIVEアーカイブ）で、**聞きたい曲�
 - 購読URLはCORSで読めるもの（GitHubの raw URL や Gist の raw URL など）
 - 自分で登録・編集したデータは購読データより優先される
 
+### 購読データの例：25さんのLIVEセトリ（試験公開）
+
+設定ページの購読URLに次を登録すると、25さんの2回分のCASTで曲リストが出ます。データは別リポジトリ [spoon-setlists](https://github.com/Kackey/spoon-setlists)（GitHub Pages）で管理しています。
+
+```
+https://kackey.github.io/spoon-setlists/25-san.json
+```
+
+- 2026-11-25 いい25の日 弾き語りLIVE（CAST 7059213）：開始・終了は実測
+- 2026-12-17 昼 ヨルシカ縛り（CAST 7082989）：開始・終了は音声解析による推定で、数秒〜十数秒ずれることがある
+
 ### しくみと注意
 
 - SpoonのCASTプレイヤーはDOMに置かれない `<audio>` 要素で再生しているため、ページ側スクリプト（`src/hook.js`）でその要素をつかまえ、`currentTime` を書き換えて頭出ししています
@@ -90,6 +101,10 @@ A Chrome extension that lets you **play just the songs you want** from Spoon CAS
 4. Open the settings page from the toolbar icon (or ⚙) to add subscriptions, import/export JSON, and pick the language
 
 See the Japanese section above for the data format: the `casts` keys are the numbers in `/cast/<id>`, `start` is required, `end` is optional, and times can be `"1:02:03"`, `"62:03"` or seconds. Your own data takes priority over subscriptions.
+
+### Example subscription: 25-san's LIVE setlists (trial)
+
+Add `https://kackey.github.io/spoon-setlists/25-san.json` (hosted in the separate [spoon-setlists](https://github.com/Kackey/spoon-setlists) repository on GitHub Pages) as a subscription to get song lists for two of 25-san's CASTs (7059213 with measured times, 7082989 with estimated times that may be off by a few seconds).
 
 ### How it works / notes
 
