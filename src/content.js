@@ -172,6 +172,7 @@
 
   function songRow(s, i) {
     const row = h('li', { class: 'song', 'data-i': i },
+      h('button', { class: 'link', title: t('copyLink'), 'aria-label': t('copyLink'), onclick: () => navigator.clipboard.writeText(jumpLink(s.start)).then(() => alertMsg(t('copied'))) }, '🔗'),
       h('button', { class: 'time', title: t('jump'), onclick: () => jumpTo(s) }, L.formatTime(s.start)),
       h('div', { class: 'name', onclick: () => jumpTo(s) },
         h('div', { class: 'title' }, s.title),
@@ -181,8 +182,7 @@
             h('button', { title: t('edit'), onclick: () => { form = { idx: i, title: s.title, artist: s.artist, start: L.formatTime(s.start), end: s.end !== undefined ? L.formatTime(s.end) : '' }; render(); } }, '✎'),
             h('button', { title: t('remove'), onclick: () => deleteSong(i) }, '🗑'))
         : h('span', { class: 'acts' },
-            h('button', { title: t('add'), onclick: () => { data.queue.items.push({ castId, castTitle: resolved.cast.title || pageTitle(), ...s }); save('queue'); } }, '＋'),
-            h('button', { title: t('copyLink'), onclick: () => navigator.clipboard.writeText(jumpLink(s.start)).then(() => alertMsg(t('copied'))) }, '🔗'))
+            h('button', { title: t('add'), onclick: () => { data.queue.items.push({ castId, castTitle: resolved.cast.title || pageTitle(), ...s }); save('queue'); } }, '＋'))
     );
     return row;
   }
@@ -464,9 +464,11 @@
     .left { flex: 1.15; border-right: 1px solid #eee; }
     .right { flex: 1; }
     .songs { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; min-height: 0; }
-    .song { display: flex; align-items: center; gap: 8px; padding: 5px 10px; }
+    .song { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; }
     .song:hover { background: #fff3ee; }
     .song.playing { background: #ffe4d9; }
+    .song .link { border: 0; background: transparent; cursor: pointer; padding: 2px; font-size: 13px; opacity: .6; flex: none; }
+    .song .link:hover { opacity: 1; }
     .song .time { font-variant-numeric: tabular-nums; border: 1px solid #ffb39c; background: #fff; color: #c2410c; border-radius: 6px; padding: 2px 6px; cursor: pointer; min-width: 58px; }
     .song .name { flex: 1; cursor: pointer; min-width: 0; }
     .title { font-weight: 600; } .artist { color: #777; font-size: 11px; }
