@@ -27,7 +27,7 @@
   };
 
   // ---------- state ----------
-  let data = { own: {}, sources: [], queue: { items: [], pos: -1 }, playlists: [], settings: { lang: 'auto', collapsed: false } };
+  let data = { own: {}, sources: [], queue: { items: [], pos: -1 }, playlists: [], settings: { lang: 'auto', collapsed: false, repeat: 'off' } };
   let t = (k) => k;
   let castId = null;
   let resolved = null;        // { cast, from }
@@ -47,7 +47,7 @@
     data.sources = got.sources || [];
     data.queue = got.queue || { items: [], pos: -1 };
     data.playlists = L.normalizePlaylists(got.playlists);
-    data.settings = Object.assign({ lang: 'auto', collapsed: false }, got.settings || {});
+    data.settings = Object.assign({ lang: 'auto', collapsed: false, repeat: 'off' }, got.settings || {});
     t = self.SCJ_I18N.makeT(data.settings.lang);
   }
   const save = (key) => store.set({ [key]: data[key] });
@@ -102,9 +102,11 @@
         // Fixed rule: a song picked from the song list keeps playing past its end;
         // a song played from the playlist moves on to the next one (and stops after the last).
         const mode = target.queuePos !== undefined ? 'queue' : 'continue';
-        const act = L.endAction(target, s.t, mode, hasNext);
+        const act = L.endAction(target, s.t, mode, hasNext, data.settings.repeat);
         if (act === 'pause') { send('pause'); target = null; }
         else if (act === 'next') { const p = target.queuePos + 1; target = null; playQueueItem(p); }
+        else if (act === 'first') { target = null; playQueueItem(0); }
+        else if (act === 'again') { const tg = target; target = null; if (tg.queuePos !== undefined) playQueueItem(tg.queuePos); else jumpTo(tg); }
       }
     }
     renderProgress();
@@ -177,6 +179,9 @@
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8v14.4a1 1 0 0 0 1.5.86l11-7.2a1 1 0 0 0 0-1.72l-11-7.2A1 1 0 0 0 8 4.8z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
     add: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.6v8.8M7.6 12h8.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    // repeat / repeat_one: Material Icons by Google, Apache License 2.0
+    repeat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>',
+    repeatOne: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg>',
     eq: '<svg class="eq" viewBox="0 0 16 16" aria-hidden="true"><rect class="b1" x="1.5" y="4" width="3" height="10" rx="1"/><rect class="b2" x="6.5" y="2" width="3" height="12" rx="1"/><rect class="b3" x="11.5" y="6" width="3" height="8" rx="1"/></svg>'
   };
   const icon = (name, cls = 'ic') => { const sp = document.createElement('span'); sp.className = cls; sp.innerHTML = ICONS[name]; return sp; };
@@ -365,6 +370,7 @@
   function doNext() {
     const q = data.queue;
     if (q.pos + 1 < q.items.length) playQueueItem(q.pos + 1);
+    else if (data.settings.repeat === 'all' && q.items.length) playQueueItem(0);
   }
 
   function doPlayPause() {
@@ -385,9 +391,19 @@
     const q = data.queue;
     const b = (cls, title, onclick, ...kids) => h('button', { class: `tp ${cls}`, title, 'aria-label': title, onclick }, ...kids);
     return h('div', { class: 'transport' },
+      h('span', { class: 'tp-spacer' }),
       b('prev', t('prev'), doPrev, icon('prev')),
       b('pp', isPlaying() ? t('pause') : t('play'), doPlayPause, icon('play', 'ic i-play'), icon('pause', 'ic i-pause')),
-      b('next', t('next'), doNext, icon('next')));
+      b('next', t('next'), doNext, icon('next')),
+      repeatButton());
+  }
+
+  function repeatButton() {
+    const r = data.settings.repeat || 'off';
+    const title = t(r === 'one' ? 'repeatOne' : r === 'all' ? 'repeatAll' : 'repeatOff');
+    return h('button', { class: `tp repeat r-${r}`, title, 'aria-label': title, 'aria-pressed': r !== 'off' ? 'true' : 'false',
+      onclick: () => { data.settings.repeat = L.nextRepeat(r); save('settings'); } },
+      icon(r === 'one' ? 'repeatOne' : 'repeat'));
   }
 
   function playlistsView() {
@@ -467,7 +483,7 @@
     const pp = root.querySelector('.tp.pp');
     if (pp) { const lbl = isPlaying() ? t('pause') : t('play'); pp.title = lbl; pp.setAttribute('aria-label', lbl); }
     const nx = root.querySelector('.tp.next');
-    if (nx) nx.disabled = !(q.pos + 1 < q.items.length);
+    if (nx) nx.disabled = !(q.pos + 1 < q.items.length || (data.settings.repeat === 'all' && q.items.length > 0));
   }
 
   const CSS = `
@@ -529,12 +545,16 @@
     li .name { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; cursor: pointer; padding: 4px 0; font-size: 12px; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mini { border: 0; background: transparent; cursor: pointer; padding: 2px 4px; font-size: 12px; color: inherit; flex: none; }
     .mini.danger { background: #dc2626; color: #fff; border-radius: 4px; }
-    .transport { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 8px 10px 4px; flex: none; border-top: 1px solid #eee; }
+    .transport { display: grid; grid-template-columns: 1fr auto auto auto 1fr; justify-items: center; align-items: center; gap: 14px; padding: 8px 10px 4px; flex: none; border-top: 1px solid #eee; }
     .tp { border: 0; background: transparent; color: #333; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
     .tp:hover { background: #fff3ee; } .tp:disabled { opacity: .3; cursor: default; background: transparent; }
     .tp.pp { width: 44px; height: 44px; background: #ff5b2e; color: #fff; box-shadow: 0 2px 6px rgba(255,91,46,.4); }
     .tp.pp:hover { background: #f04a1c; }
     .ic { display: inline-flex; } .ic svg { width: 20px; height: 20px; fill: currentColor; } .tp.pp .ic svg { width: 22px; height: 22px; }
+    .tp.repeat { justify-self: start; margin-left: 6px; position: relative; color: #9ca3af; }
+    .tp.repeat.r-all, .tp.repeat.r-one { color: #ff5b2e; }
+    .tp.repeat .ic svg { width: 24px; height: 24px; }
+    .tp.repeat.r-all::after, .tp.repeat.r-one::after { content: ''; position: absolute; bottom: 2px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #ff5b2e; }
     .tp.pp .i-pause { display: none; }
     .is-playing .tp.pp .i-pause { display: inline-flex; } .is-playing .tp.pp .i-play { display: none; }
     .sub3 { display: flex; align-items: center; gap: 6px; min-width: 0; }

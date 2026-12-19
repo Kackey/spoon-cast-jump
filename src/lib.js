@@ -101,14 +101,24 @@
   /**
    * What to do at time t while `item` (a song) is the active target.
    * mode: "stop" | "continue" | "queue"
-   * returns "none" | "pause" | "next"
+   * repeat: "off" | "all" (loop the playlist) | "one" (loop this song)
+   * returns "none" | "pause" | "next" | "first" (back to the playlist's top) | "again" (replay this song)
    */
-  function endAction(item, t, mode, hasNext) {
-    if (!item || item.end === undefined || mode === 'continue') return 'none';
+  function endAction(item, t, mode, hasNext, repeat = 'off') {
+    if (!item || item.end === undefined) return 'none';
     if (t < item.end) return 'none';
-    if (mode === 'queue' && hasNext) return 'next';
+    if (repeat === 'one') return 'again';
+    if (mode === 'continue') return 'none';
+    if (mode === 'queue') {
+      if (hasNext) return 'next';
+      if (repeat === 'all') return 'first';
+    }
     return 'pause';
   }
+
+  const REPEATS = ['off', 'all', 'one'];
+  /** Click cycle of the repeat button: off -> all -> one -> off */
+  function nextRepeat(r) { return REPEATS[(REPEATS.indexOf(r) + 1) % REPEATS.length]; }
 
   /**
    * Move items[i] by d (-1 up, +1 down) in place and return the new index of
@@ -209,7 +219,7 @@
     return out;
   }
 
-  const api = { SCHEMA, parseTime, formatTime, castIdFromPath, timeFromHash, normSong, normalizeData, resolveCast, songAt, endAction, exportData, moveItem, reorder, removeItem, playlistNow, prevIndex, normalizePlaylists, newId, sameItems };
+  const api = { SCHEMA, parseTime, formatTime, castIdFromPath, timeFromHash, normSong, normalizeData, resolveCast, songAt, endAction, exportData, nextRepeat, moveItem, reorder, removeItem, playlistNow, prevIndex, normalizePlaylists, newId, sameItems };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SCJ = api;
 })(typeof self !== 'undefined' ? self : this);

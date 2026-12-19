@@ -135,3 +135,18 @@ test('playlistNow / prevIndex', () => {
   assert.equal(L.prevIndex(0, 41, 40), 0);
   assert.equal(L.prevIndex(-1, 0, 0), 0);
 });
+
+test('endAction with repeat', () => {
+  const it = { start: 0, end: 10 };
+  assert.equal(L.endAction(it, 10, 'queue', true, 'one'), 'again');
+  assert.equal(L.endAction(it, 10, 'continue', false, 'one'), 'again');
+  assert.equal(L.endAction(it, 10, 'queue', false, 'all'), 'first');
+  assert.equal(L.endAction(it, 10, 'queue', true, 'all'), 'next');
+  assert.equal(L.endAction(it, 10, 'continue', false, 'all'), 'none');
+  assert.equal(L.endAction(it, 9, 'queue', false, 'one'), 'none');
+  assert.equal(L.endAction({ start: 0 }, 99, 'queue', false, 'one'), 'none');
+  assert.equal(L.nextRepeat('off'), 'all');
+  assert.equal(L.nextRepeat('all'), 'one');
+  assert.equal(L.nextRepeat('one'), 'off');
+  assert.equal(L.nextRepeat(undefined), 'off');
+});

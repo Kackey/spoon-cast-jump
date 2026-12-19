@@ -10,6 +10,7 @@ Spoon（スプーン）のCAST（LIVEアーカイブ）で、**聞きたい曲�
 - 曲の終わりの動き：曲リストから選んだ曲はそのまま流れ続け、プレイリストから再生した曲は次の曲へ進む（最後の曲の後は止まる）
 - 「＋」で曲をプレイリストに並べて連続再生。複数のCASTをまたいでもよい。「≡」をドラッグして並べ替え（キーボードの↑↓でも可）、×で削除
 - プレイリストの下の操作ボタン（⏮ 前の曲／▶・⏸ 再生・一時停止／⏭ 次の曲）。⏮は曲の途中なら曲の頭に、曲の頭なら前の曲へ
+- ループ再生の切り替えボタン（🔁）：クリックで「ループなし → プレイリスト全体をループ → 1曲だけループ」の順に切り替わる
 - 再生中の曲には、曲リストとプレイリストの両方に「Now playing」の目印が付く
 - プレイリストに名前を付けて保存し、あとで読み込んで再生・編集できる（上書き保存・別名で保存）
 - 再生しながら「今」ボタンで開始・終了時刻を登録・編集
@@ -86,6 +87,7 @@ A Chrome extension that lets you **play just the songs you want** from Spoon CAS
 - At the end of a song: a song picked from the song list keeps playing; a song played from the playlist moves on to the next one (and playback stops after the last)
 - Line songs up in a playlist with “+” (across several CASTs if you like), drag “≡” to reorder (or use ↑/↓), × to remove
 - Player controls under the playlist (⏮ previous / ▶ ⏸ play–pause / ⏭ next); ⏮ restarts the song if you are past its first few seconds
+- A repeat button (🔁) that cycles: off → repeat the playlist → repeat one song
 - A “Now playing” mark on the current song in both the song list and the playlist
 - Save playlists by name and reopen them later to play or edit (save / save as new)
 - Add or edit start/end times while listening with the "Now" buttons
@@ -119,3 +121,5 @@ Spoon's player plays through an `<audio>` element that is never attached to the 
 ## License
 
 MIT
+
+The repeat icons are from Google's Material Icons (Apache License 2.0).
