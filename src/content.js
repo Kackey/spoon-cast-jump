@@ -280,6 +280,11 @@
     const setPos = (p) => { q.pos = p; save('queue'); };
     box.append(h('ol', {}, q.items.map((it, i) =>
       h('li', { class: i === q.pos ? 'cur' : '' },
+        h('button', { class: 'mini del', title: t('remove'), onclick: () => setPos(L.removeItem(q.items, q.pos, i)) }, '×'),
+        h('span', { class: 'num' }, String(i + 1)),
+        h('button', { class: 'name', onclick: () => playQueueItem(i) },
+          h('span', { class: 'title' }, it.title),
+          h('span', { class: 'artist' }, `${it.artist ? ' / ' + it.artist : ''}${it.castId !== castId ? ' · #' + it.castId : ''}`)),
         h('button', { class: 'grip', title: t('drag'), 'aria-label': t('drag'),
           onpointerdown: (e) => startDrag(e, i),
           onkeydown: (e) => {
@@ -290,12 +295,7 @@
             if (j < 0 || j >= q.items.length) return;
             setPos(L.reorder(q.items, q.pos, i, j));
             setTimeout(() => { const g = root.querySelectorAll('.queue .grip')[j]; if (g) g.focus(); }, 50);
-          } }, '≡'),
-        h('span', { class: 'num' }, String(i + 1)),
-        h('button', { class: 'name', onclick: () => playQueueItem(i) },
-          h('span', { class: 'title' }, it.title),
-          h('span', { class: 'artist' }, `${it.artist ? ' / ' + it.artist : ''}${it.castId !== castId ? ' · #' + it.castId : ''}`)),
-        h('button', { class: 'mini', title: t('remove'), onclick: () => setPos(L.removeItem(q.items, q.pos, i)) }, '×')))));
+          } }, '≡')))));
     box.append(h('div', { class: 'btns' },
       h('button', { class: 'primary', onclick: () => playQueueItem(q.pos + 1 < q.items.length && q.pos >= 0 ? q.pos + 1 : 0) }, t('playQueue')),
       h('button', { onclick: () => { data.queue = { items: [], pos: -1 }; plForm = null; save('queue'); } }, t('clear'))));
@@ -429,6 +429,8 @@
     .grip { border: 0; background: transparent; cursor: grab; touch-action: none; padding: 4px 6px; font-size: 15px; color: #999; line-height: 1; }
     .grip:active { cursor: grabbing; }
     .grip:focus-visible { outline: 2px solid #ff5b2e; border-radius: 4px; }
+    .mini.del { color: #999; padding: 4px 6px; }
+    .mini.del:hover { color: #dc2626; }
     .num { width: 18px; color: #999; font-size: 11px; text-align: right; margin-right: 4px; font-variant-numeric: tabular-nums; flex: none; }
     li .name { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; cursor: pointer; padding: 4px 0; font-size: 12px; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mini { border: 0; background: transparent; cursor: pointer; padding: 2px 4px; font-size: 12px; color: inherit; flex: none; }
