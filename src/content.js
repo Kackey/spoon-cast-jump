@@ -27,7 +27,7 @@
   };
 
   // ---------- state ----------
-  let data = { own: {}, sources: [], queue: { items: [], pos: -1 }, playlists: [], settings: { mode: 'stop', lang: 'auto', collapsed: false } };
+  let data = { own: {}, sources: [], queue: { items: [], pos: -1 }, playlists: [], settings: { lang: 'auto', collapsed: false } };
   let t = (k) => k;
   let castId = null;
   let resolved = null;        // { cast, from }
@@ -47,7 +47,7 @@
     data.sources = got.sources || [];
     data.queue = got.queue || { items: [], pos: -1 };
     data.playlists = L.normalizePlaylists(got.playlists);
-    data.settings = Object.assign({ mode: 'stop', lang: 'auto', collapsed: false }, got.settings || {});
+    data.settings = Object.assign({ lang: 'auto', collapsed: false }, got.settings || {});
     t = self.SCJ_I18N.makeT(data.settings.lang);
   }
   const save = (key) => store.set({ [key]: data[key] });
@@ -99,7 +99,10 @@
         target = null;
       } else {
         const hasNext = target.queuePos !== undefined && target.queuePos + 1 < data.queue.items.length;
-        const act = L.endAction(target, s.t, data.settings.mode, hasNext);
+        // Fixed rule: a song picked from the song list keeps playing past its end;
+        // a song played from the playlist moves on to the next one (and stops after the last).
+        const mode = target.queuePos !== undefined ? 'queue' : 'continue';
+        const act = L.endAction(target, s.t, mode, hasNext);
         if (act === 'pause') { send('pause'); target = null; }
         else if (act === 'next') { const p = target.queuePos + 1; target = null; playQueueItem(p); }
       }
@@ -438,10 +441,6 @@
         h('div', { class: 'col right' },
           queueView(),
           playlistsView())),
-      h('footer', {},
-        h('label', {}, `${t('atEnd')}: `,
-          h('select', { onchange: (e) => { data.settings.mode = e.target.value; save('settings'); } },
-            ['stop', 'continue', 'queue'].map((m) => h('option', { value: m, selected: data.settings.mode === m }, t('mode' + m[0].toUpperCase() + m.slice(1))))))),
       h('div', { class: 'msg' }, Date.now() < msg.until ? msg.text : ''));
     root.append(panel);
     SCROLLERS.forEach((sel, k) => { const el = root.querySelector(sel); if (el && keep[k]) el.scrollTop = keep[k]; });
@@ -552,8 +551,6 @@
     @media (prefers-reduced-motion: reduce) { .is-playing .eq rect { animation: none; } }
     .hint { margin: 0; padding: 0 10px 8px; color: #777; font-size: 12px; }
     .plname { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; }
-    footer { padding: 6px 10px; border-top: 1px solid #eee; color: #555; font-size: 12px; flex: none; }
-    footer select { font-size: 12px; }
     .msg { font-size: 12px; color: #15803d; padding: 0 10px; flex: none; }
     .msg:not(:empty) { padding: 4px 10px 8px; }
     @media (max-width: 640px) {
@@ -569,7 +566,7 @@
       .btns button:not(.primary), .now, .addbtn { background: #333; color: #eee; } .form input, .plname { background: #2a2a2a; color: #eee; border-color: #444; }
       .acts .addpl { color: #ffb39c; } .acts .addpl:hover { background: #4a2a1f; }
       .tp { color: #eee; } .tp:hover { background: #2a2220; } .transport { border-color: #333; } .queue li.nowp { background: #4a2a1f; } .queue li.nowp .title { color: #ffb39c; }
-      .status:not(:empty) { background: #3a2a10; } footer { color: #bbb; } .left, .saved, footer, .form { border-color: #333; }
+      .status:not(:empty) { background: #3a2a10; } .left, .saved, .form { border-color: #333; }
     }`;
 
   // ---------- page tracking ----------

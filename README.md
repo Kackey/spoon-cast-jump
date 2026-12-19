@@ -7,7 +7,7 @@
 Spoon（スプーン）のCAST（LIVEアーカイブ）で、**聞きたい曲だけを狙って再生する**Chrome拡張です。
 
 - CASTページの右下に、曲リスト（左）とプレイリスト（右）を並べたパネルを表示。時刻をクリックするとその曲の頭へジャンプ
-- 曲の終わりで「止める／そのまま流す／プレイリストの次の曲へ」を選べる
+- 曲の終わりの動き：曲リストから選んだ曲はそのまま流れ続け、プレイリストから再生した曲は次の曲へ進む（最後の曲の後は止まる）
 - 「＋」で曲をプレイリストに並べて連続再生。複数のCASTをまたいでもよい。「≡」をドラッグして並べ替え（キーボードの↑↓でも可）、×で削除
 - プレイリストの下の操作ボタン（⏮ 前の曲／▶・⏸ 再生・一時停止／⏭ 次の曲）。⏮は曲の途中なら曲の頭に、曲の頭なら前の曲へ
 - 再生中の曲には、曲リストとプレイリストの両方に「Now playing」の目印が付く
@@ -83,7 +83,7 @@ node --test test/*.test.js
 A Chrome extension that lets you **play just the songs you want** from Spoon CAST (LIVE archive) recordings.
 
 - A panel in the corner of any CAST page with the song list (left) and your playlist (right); click a time to jump to that song
-- At the end of a song: stop, keep playing, or go to the next song in your playlist
+- At the end of a song: a song picked from the song list keeps playing; a song played from the playlist moves on to the next one (and playback stops after the last)
 - Line songs up in a playlist with “+” (across several CASTs if you like), drag “≡” to reorder (or use ↑/↓), × to remove
 - Player controls under the playlist (⏮ previous / ▶ ⏸ play–pause / ⏭ next); ⏮ restarts the song if you are past its first few seconds
 - A “Now playing” mark on the current song in both the song list and the playlist

@@ -5,7 +5,7 @@ let t = (k) => k;
 
 async function getAll() {
   const got = await store.get(['own', 'sources', 'settings', 'playlists']);
-  return { own: got.own || {}, sources: got.sources || [], playlists: L.normalizePlaylists(got.playlists), settings: Object.assign({ mode: 'stop', lang: 'auto', collapsed: false }, got.settings || {}) };
+  return { own: got.own || {}, sources: got.sources || [], playlists: L.normalizePlaylists(got.playlists), settings: Object.assign({ lang: 'auto', collapsed: false }, got.settings || {}) };
 }
 
 async function fetchSource(url) {
