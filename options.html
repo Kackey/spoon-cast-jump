@@ -8,6 +8,7 @@
   h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 28px; border-bottom: 2px solid #ff5b2e; padding-bottom: 4px; }
   .help { color: #666; font-size: 13px; }
   .row { display: flex; gap: 8px; margin: 8px 0; align-items: center; }
+  input.plname { flex: 1; padding: 6px 8px; border: 1px solid #ccc; border-radius: 6px; }
   input[type=url] { flex: 1; padding: 6px 8px; border: 1px solid #ccc; border-radius: 6px; }
   button { background: #f3f4f6; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
   button.primary { background: #ff5b2e; color: #fff; }
@@ -24,6 +25,9 @@
   <p class="help" id="srcHelp"></p>
   <div class="row"><input type="url" id="srcUrl" placeholder="https://raw.githubusercontent.com/…/setlists.json"><button class="primary" id="srcAdd"></button></div>
   <ul id="srcList"></ul>
+
+  <h2 id="plHead"></h2>
+  <ul id="plList"></ul>
 
   <h2 id="ioHead"></h2>
   <p class="meta" id="ownCount"></p>

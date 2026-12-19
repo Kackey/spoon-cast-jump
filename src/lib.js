@@ -61,7 +61,7 @@
     if (!input || typeof input !== 'object') return { casts: out, errors: ['not an object'] };
     const casts = input.casts && typeof input.casts === 'object' ? input.casts : input;
     for (const [id, val] of Object.entries(casts)) {
-      if (!/^\d+$/.test(id)) { if (id !== 'schema' && id !== 'name') errors.push(`skip key ${id}`); continue; }
+      if (!/^\d+$/.test(id)) { if (!['schema', 'name', 'playlists'].includes(id)) errors.push(`skip key ${id}`); continue; }
       const rawSongs = Array.isArray(val) ? val : (val && Array.isArray(val.songs) ? val.songs : null);
       if (!rawSongs) { errors.push(`cast ${id}: no songs`); continue; }
       const songs = [];
@@ -110,11 +110,72 @@
     return 'pause';
   }
 
-  function exportData(own, name) {
-    return { schema: SCHEMA, name: name || 'my setlists', casts: own || {} };
+  /**
+   * Move items[i] by d (-1 up, +1 down) in place and return the new index of
+   * the "current" position `pos` so it keeps pointing at the same song.
+   */
+  function moveItem(items, pos, i, d) {
+    const j = i + d;
+    if (i < 0 || j < 0 || i >= items.length || j >= items.length) return pos;
+    [items[i], items[j]] = [items[j], items[i]];
+    if (pos === i) return j;
+    if (pos === j) return i;
+    return pos;
   }
 
-  const api = { SCHEMA, parseTime, formatTime, castIdFromPath, timeFromHash, normSong, normalizeData, resolveCast, songAt, endAction, exportData };
+  /** Remove items[i] and return the adjusted current position. */
+  function removeItem(items, pos, i) {
+    if (i < 0 || i >= items.length) return pos;
+    items.splice(i, 1);
+    if (pos > i) return pos - 1;
+    if (pos === i) return i - 1; // continue with the song that moved into this slot
+    return pos;
+  }
+
+  function normPlaylistItem(x) {
+    if (!x || !/^\d+$/.test(String(x.castId || ''))) return null;
+    const s = normSong(x);
+    if (!s) return null;
+    const it = { castId: String(x.castId), ...s };
+    if (x.castTitle) it.castTitle = String(x.castTitle);
+    return it;
+  }
+
+  /** Validate saved playlists: [{ id, name, items, updated }] */
+  function normalizePlaylists(list) {
+    if (!Array.isArray(list)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const p of list) {
+      if (!p || typeof p !== 'object') continue;
+      const name = String(p.name || '').trim();
+      if (!name) continue;
+      let id = String(p.id || '');
+      if (!id || seen.has(id)) id = newId();
+      seen.add(id);
+      const items = (Array.isArray(p.items) ? p.items : []).map(normPlaylistItem).filter(Boolean);
+      out.push({ id, name, items, updated: Number(p.updated) || Date.now() });
+    }
+    return out;
+  }
+
+  function newId() {
+    return 'pl-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  /** Same songs in the same order? (used to show "unsaved changes") */
+  function sameItems(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    return a.every((x, i) => x.castId === b[i].castId && x.start === b[i].start && x.end === b[i].end && x.title === b[i].title);
+  }
+
+  function exportData(own, name, playlists) {
+    const out = { schema: SCHEMA, name: name || 'my setlists', casts: own || {} };
+    if (playlists && playlists.length) out.playlists = playlists;
+    return out;
+  }
+
+  const api = { SCHEMA, parseTime, formatTime, castIdFromPath, timeFromHash, normSong, normalizeData, resolveCast, songAt, endAction, exportData, moveItem, removeItem, normalizePlaylists, newId, sameItems };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SCJ = api;
 })(typeof self !== 'undefined' ? self : this);

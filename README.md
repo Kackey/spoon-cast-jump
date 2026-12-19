@@ -7,8 +7,9 @@
 Spoon（スプーン）のCAST（LIVEアーカイブ）で、**聞きたい曲だけを狙って再生する**Chrome拡張です。
 
 - CASTページの右下に曲リストを表示。時刻をクリックするとその曲の頭へジャンプ
-- 曲の終わりで「止める／そのまま流す／キューの次へ」を選べる
-- 複数のCASTをまたいだキュー（プレイリスト）で連続再生
+- 曲の終わりで「止める／そのまま流す／プレイリストの次の曲へ」を選べる
+- 「＋」で曲をプレイリストに並べて連続再生。複数のCASTをまたいでもよい。並べ替え（↑↓）・削除もできる
+- プレイリストに名前を付けて保存し、あとで読み込んで再生・編集できる（上書き保存・別名で保存）
 - 再生しながら「今」ボタンで開始・終了時刻を登録・編集
 - 頭出しリンク（`https://www.spooncast.net/jp/cast/<番号>#t=10:02`）をコピー。拡張を入れた人はそのリンクで曲の頭から再生される
 - セトリデータの**購読**：GitHubなどに置いたJSONのURLを登録すると、そのCASTを開いたときに曲リストが自動で出る
@@ -27,7 +28,7 @@ Spoon（スプーン）のCAST（LIVEアーカイブ）で、**聞きたい曲�
 1. CASTのページを開き、プレイヤーの再生ボタンを一度押す（ブラウザの決まりで、最初の再生はページ側の操作が必要）
 2. 右下の「♪ 曲リスト」から曲の時刻をクリック
 3. 曲が登録されていないCASTでは ✎ →「＋ 曲を追加」。再生しながら「今」を押すと現在の再生位置が入る
-4. ツールバーの拡張アイコン（またはパネルの ⚙）で設定ページを開き、購読URLの追加、JSONの読み込み・書き出し、表示言語を設定
+4. ツールバーの拡張アイコン（またはパネルの ⚙）で設定ページを開き、購読URLの追加、保存したプレイリストの名前変更・削除、JSONの読み込み・書き出し（保存したプレイリストも含む）、表示言語を設定
 
 ### セトリデータの形式
 
@@ -80,8 +81,9 @@ node --test test/*.test.js
 A Chrome extension that lets you **play just the songs you want** from Spoon CAST (LIVE archive) recordings.
 
 - A song list in the corner of any CAST page; click a time to jump to that song
-- At the end of a song: stop, keep playing, or go to the next song in your queue
-- A queue that can span several CASTs
+- At the end of a song: stop, keep playing, or go to the next song in your playlist
+- Line songs up in a playlist with “+” (across several CASTs if you like), reorder or remove them
+- Save playlists by name and reopen them later to play or edit (save / save as new)
 - Add or edit start/end times while listening with the "Now" buttons
 - Copy jump links (`https://www.spooncast.net/jp/cast/<id>#t=10:02`); anyone with the extension starts at that song
 - **Subscribe** to setlist JSON files hosted anywhere CORS allows (GitHub raw, Gist raw…)
@@ -98,7 +100,7 @@ A Chrome extension that lets you **play just the songs you want** from Spoon CAS
 1. Open a CAST page and press the player's play button once (browsers require the page's own play first)
 2. Click a song's time in the "♪ Songs" panel
 3. For a CAST with no songs yet, press ✎ → "+ Add song"; "Now" fills in the current position
-4. Open the settings page from the toolbar icon (or ⚙) to add subscriptions, import/export JSON, and pick the language
+4. Open the settings page from the toolbar icon (or ⚙) to add subscriptions, rename or delete saved playlists, import/export JSON (saved playlists included), and pick the language
 
 See the Japanese section above for the data format: the `casts` keys are the numbers in `/cast/<id>`, `start` is required, `end` is optional, and times can be `"1:02:03"`, `"62:03"` or seconds. Your own data takes priority over subscriptions.
 

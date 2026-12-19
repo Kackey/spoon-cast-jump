@@ -73,3 +73,40 @@ test('endAction', () => {
   assert.equal(L.endAction(it, 10, 'queue', false), 'pause');
   assert.equal(L.endAction({ start: 0 }, 99, 'stop', false), 'none');
 });
+
+test('moveItem keeps the current position on the same song', () => {
+  const a = ['A', 'B', 'C'];
+  assert.equal(L.moveItem(a, 0, 0, 1), 1); assert.deepEqual(a, ['B', 'A', 'C']);
+  assert.equal(L.moveItem(a, 0, 1, -1), 1); assert.deepEqual(a, ['A', 'B', 'C']);
+  assert.equal(L.moveItem(a, 2, 0, 1), 2);
+  assert.equal(L.moveItem(a, 1, 0, -1), 1); // out of range: no change
+});
+
+test('removeItem adjusts the current position', () => {
+  let a = ['A', 'B', 'C'];
+  assert.equal(L.removeItem(a, 2, 0), 1); assert.deepEqual(a, ['B', 'C']);
+  a = ['A', 'B', 'C'];
+  assert.equal(L.removeItem(a, 0, 2), 0);
+  a = ['A', 'B', 'C'];
+  assert.equal(L.removeItem(a, 1, 1), 0);
+});
+
+test('normalizePlaylists', () => {
+  const out = L.normalizePlaylists([
+    { id: 'x', name: ' Ballads ', items: [{ castId: '7059213', title: '糸', artist: '中島みゆき', start: '42:38', end: '47:13' }, { castId: 'bad', title: 'x', start: 1 }] },
+    { id: 'x', name: 'dup id', items: [] },
+    { name: '' }
+  ]);
+  assert.equal(out.length, 2);
+  assert.equal(out[0].name, 'Ballads');
+  assert.deepEqual(out[0].items, [{ castId: '7059213', title: '糸', artist: '中島みゆき', start: 2558, end: 2833 }]);
+  assert.notEqual(out[1].id, 'x');
+  assert.ok(L.normalizeData({ casts: {}, playlists: [] }).errors.length === 0);
+});
+
+test('sameItems', () => {
+  const a = [{ castId: '1', title: 'A', start: 1, end: 2 }];
+  assert.ok(L.sameItems(a, [{ ...a[0] }]));
+  assert.ok(!L.sameItems(a, []));
+  assert.ok(!L.sameItems(a, [{ ...a[0], start: 3 }]));
+});

@@ -8,7 +8,7 @@
   const store = chrome.storage.local;
 
   // ---------- state ----------
-  let data = { own: {}, sources: [], queue: { items: [], pos: -1 }, settings: { mode: 'stop', lang: 'auto', collapsed: false } };
+  let data = { own: {}, sources: [], queue: { items: [], pos: -1 }, playlists: [], settings: { mode: 'stop', lang: 'auto', collapsed: false } };
   let t = (k) => k;
   let castId = null;
   let resolved = null;        // { cast, from }
@@ -17,14 +17,18 @@
   let editing = false;
   let form = null;            // { idx|null, title, artist, start, end }
   let blocked = false;
+  let plForm = null;          // { mode: 'new'|'rename', name } while naming a playlist
+  let confirmDel = null;      // playlist id waiting for a second click
+  let openQ = true, openPl = false;
 
   const send = (op, extra = {}) => window.postMessage({ [TAG]: 'cmd', op, ...extra }, '*');
 
   async function load() {
-    const got = await store.get(['own', 'sources', 'queue', 'settings']);
+    const got = await store.get(['own', 'sources', 'queue', 'playlists', 'settings']);
     data.own = got.own || {};
     data.sources = got.sources || [];
     data.queue = got.queue || { items: [], pos: -1 };
+    data.playlists = L.normalizePlaylists(got.playlists);
     data.settings = Object.assign({ mode: 'stop', lang: 'auto', collapsed: false }, got.settings || {});
     t = self.SCJ_I18N.makeT(data.settings.lang);
   }
@@ -125,6 +129,8 @@
   const host = document.createElement('div');
   host.id = 'scj-host';
   const root = host.attachShadow({ mode: 'open' });
+  // Keep typing in the panel from reaching Spoon's own keyboard shortcuts.
+  for (const ev of ['keydown', 'keyup', 'keypress']) host.addEventListener(ev, (e) => e.stopPropagation());
   let msgTimer = null;
 
   function h(tag, attrs = {}, ...kids) {
@@ -138,12 +144,14 @@
     return el;
   }
 
+  // The message survives re-renders until it expires.
+  let msg = { text: '', until: 0 };
   function alertMsg(text) {
+    msg = { text, until: Date.now() + 3000 };
     const box = root.querySelector('.msg');
-    if (!box) return;
-    box.textContent = text;
+    if (box) box.textContent = text;
     clearTimeout(msgTimer);
-    msgTimer = setTimeout(() => { box.textContent = ''; }, 3000);
+    msgTimer = setTimeout(() => { msg.text = ''; const b = root.querySelector('.msg'); if (b) b.textContent = ''; }, 3000);
   }
 
   function jumpLink(start) {
@@ -181,20 +189,92 @@
         h('button', { onclick: () => { form = null; render(); } }, t('cancel'))));
   }
 
+  // ---------- playlist (the list being played) and saved playlists ----------
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const loadedFrom = () => (data.queue.playlistId ? data.playlists.find((p) => p.id === data.queue.playlistId) : null);
+
+  function savePlaylist(asNew) {
+    const q = data.queue;
+    const cur = loadedFrom();
+    if (!asNew && cur) {
+      cur.items = clone(q.items); cur.updated = Date.now();
+    } else {
+      const name = (plForm && plForm.name || '').trim();
+      if (!name) return alertMsg(t('needName'));
+      const p = { id: L.newId(), name, items: clone(q.items), updated: Date.now() };
+      data.playlists.unshift(p);
+      q.playlistId = p.id;
+    }
+    plForm = null;
+    store.set({ playlists: data.playlists, queue: q }).then(() => alertMsg(t('plSaved')));
+  }
+
+  function loadPlaylist(p, play) {
+    data.queue = { items: clone(p.items), pos: -1, playlistId: p.id };
+    openQ = true;
+    if (play && p.items.length) { playQueueItem(0); return; }
+    save('queue');
+    alertMsg(t('plLoaded'));
+  }
+
+  function deletePlaylist(p) {
+    if (confirmDel !== p.id) { confirmDel = p.id; render(); setTimeout(() => { if (confirmDel === p.id) { confirmDel = null; render(); } }, 4000); return; }
+    confirmDel = null;
+    data.playlists = data.playlists.filter((x) => x.id !== p.id);
+    if (data.queue.playlistId === p.id) delete data.queue.playlistId;
+    store.set({ playlists: data.playlists, queue: data.queue }).then(() => alertMsg(t('plDeleted')));
+  }
+
   function queueView() {
     const q = data.queue;
-    if (!q.items.length) return null;
-    return h('details', { class: 'queue', open: true },
-      h('summary', {}, `${t('queue')} (${q.items.length})`),
-      h('ol', {}, q.items.map((it, i) =>
-        h('li', { class: i === q.pos ? 'cur' : '' },
-          h('button', { class: 'name', onclick: () => playQueueItem(i) },
-            h('span', { class: 'title' }, it.title),
-            h('span', { class: 'artist' }, ` ${it.artist ? '/ ' + it.artist : ''}${it.castId !== castId ? ' · #' + it.castId : ''}`)),
-          h('button', { title: t('remove'), onclick: () => { q.items.splice(i, 1); if (q.pos >= i) q.pos--; save('queue'); } }, '×')))),
-      h('div', { class: 'btns' },
-        h('button', { class: 'primary', onclick: () => playQueueItem(Math.max(0, q.pos + 1 < q.items.length ? q.pos + 1 : 0)) }, t('playQueue')),
-        h('button', { onclick: () => { data.queue = { items: [], pos: -1 }; save('queue'); } }, t('clear'))));
+    const cur = loadedFrom();
+    const dirty = cur && !L.sameItems(cur.items, q.items);
+    const head = `${t('queue')} (${q.items.length})${cur ? ` · ${cur.name}${dirty ? ` (${t('unsaved')})` : ''}` : ''}`;
+    const box = h('details', { class: 'queue', open: openQ, ontoggle: (e) => { openQ = e.target.open; } }, h('summary', {}, head));
+    if (!q.items.length) {
+      box.append(h('p', { class: 'hint' }, t('upNextEmpty')));
+      return box;
+    }
+    const setPos = (p) => { q.pos = p; save('queue'); };
+    box.append(h('ol', {}, q.items.map((it, i) =>
+      h('li', { class: i === q.pos ? 'cur' : '' },
+        h('span', { class: 'num' }, String(i + 1)),
+        h('button', { class: 'name', onclick: () => playQueueItem(i) },
+          h('span', { class: 'title' }, it.title),
+          h('span', { class: 'artist' }, ` ${it.artist ? '/ ' + it.artist : ''}${it.castId !== castId ? ' · #' + it.castId : ''}`)),
+        h('button', { class: 'mini', title: t('up'), disabled: i === 0, onclick: () => setPos(L.moveItem(q.items, q.pos, i, -1)) }, '↑'),
+        h('button', { class: 'mini', title: t('down'), disabled: i === q.items.length - 1, onclick: () => setPos(L.moveItem(q.items, q.pos, i, 1)) }, '↓'),
+        h('button', { class: 'mini', title: t('remove'), onclick: () => setPos(L.removeItem(q.items, q.pos, i)) }, '×')))));
+    box.append(h('div', { class: 'btns' },
+      h('button', { class: 'primary', onclick: () => playQueueItem(q.pos + 1 < q.items.length && q.pos >= 0 ? q.pos + 1 : 0) }, t('playQueue')),
+      h('button', { onclick: () => { data.queue = { items: [], pos: -1 }; plForm = null; save('queue'); } }, t('clear'))));
+    if (plForm) {
+      box.append(h('div', { class: 'btns' },
+        h('input', { class: 'plname', value: plForm.name, placeholder: t('plName'), oninput: (e) => { plForm.name = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') savePlaylist(true); e.stopPropagation(); } }),
+        h('button', { class: 'primary', onclick: () => savePlaylist(true) }, t('save')),
+        h('button', { onclick: () => { plForm = null; render(); } }, t('cancel'))));
+    } else {
+      box.append(h('div', { class: 'btns' },
+        cur ? h('button', { disabled: !dirty, onclick: () => savePlaylist(false) }, t('overwritePl')) : null,
+        h('button', { onclick: () => { plForm = { name: cur ? `${cur.name} 2` : '' }; render(); const el = root.querySelector('.plname'); if (el) el.focus(); } }, cur ? t('saveAsPl') : t('savePl'))));
+    }
+    return box;
+  }
+
+  function playlistsView() {
+    if (!data.playlists.length) return null;
+    return h('details', { class: 'queue saved', open: openPl, ontoggle: (e) => { openPl = e.target.open; } },
+      h('summary', {}, `${t('playlists')} (${data.playlists.length})`),
+      h('ul', {}, data.playlists.map((p) =>
+        h('li', { class: data.queue.playlistId === p.id ? 'cur' : '' },
+          h('button', { class: 'name', title: t('plPlay'), onclick: () => loadPlaylist(p, true) },
+            h('span', { class: 'title' }, p.name),
+            h('span', { class: 'artist' }, ` ${p.items.length}${t('songsUnit')}`)),
+          h('button', { class: 'mini', title: t('plPlay'), onclick: () => loadPlaylist(p, true) }, '▶'),
+          h('button', { class: 'mini', title: t('plEdit'), onclick: () => loadPlaylist(p, false) }, '✎'),
+          confirmDel === p.id
+            ? h('button', { class: 'mini danger', onclick: () => deletePlaylist(p) }, t('plDeleteQ'))
+            : h('button', { class: 'mini', title: t('remove'), onclick: () => deletePlaylist(p) }, '🗑')))));
   }
 
   function render() {
@@ -223,11 +303,12 @@
       list.length ? h('ul', { class: 'songs' }, list.map(songRow)) : h('p', { class: 'empty' }, t('noSongs')),
       editing ? (form ? formView() : h('button', { class: 'addbtn', onclick: () => { form = { idx: null, title: '', artist: '', start: L.formatTime(player.t), end: '' }; render(); } }, `＋ ${t('addSong')}`)) : null,
       queueView(),
+      playlistsView(),
       h('footer', {},
         h('label', {}, `${t('atEnd')}: `,
           h('select', { onchange: (e) => { data.settings.mode = e.target.value; save('settings'); } },
             ['stop', 'continue', 'queue'].map((m) => h('option', { value: m, selected: data.settings.mode === m }, t('mode' + m[0].toUpperCase() + m.slice(1))))))),
-      h('div', { class: 'msg' }));
+      h('div', { class: 'msg' }, Date.now() < msg.until ? msg.text : ''));
     root.append(panel);
     renderStatus();
     renderProgress();
@@ -276,11 +357,18 @@
     .addbtn { margin: 6px 10px; }
     .queue { border-top: 1px solid #eee; max-height: 30vh; overflow-y: auto; }
     .queue summary { padding: 6px 10px; cursor: pointer; font-weight: 600; }
-    .queue ol { margin: 0; padding: 0 10px 0 28px; }
+    .queue ol { list-style: none; margin: 0; padding: 0 10px; }
     .queue li { display: flex; align-items: center; }
     .queue li.cur { background: #ffe4d9; }
     .queue .name { flex: 1; text-align: left; border: 0; background: transparent; cursor: pointer; padding: 3px 0; font-size: 12px; }
-    .queue li > button:last-child { border: 0; background: transparent; cursor: pointer; }
+    .queue .mini { border: 0; background: transparent; cursor: pointer; padding: 2px 4px; font-size: 12px; color: inherit; }
+    .queue .mini:disabled { opacity: .25; cursor: default; }
+    .queue .mini.danger { background: #dc2626; color: #fff; border-radius: 4px; }
+    .queue .num { width: 20px; color: #999; font-size: 11px; text-align: right; margin-right: 6px; font-variant-numeric: tabular-nums; }
+    .queue ul { list-style: none; margin: 0; padding: 0 10px; }
+    .hint { margin: 0; padding: 0 10px 8px; color: #777; font-size: 12px; }
+    .plname { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; }
+    .btns button:disabled { opacity: .4; cursor: default; }
     footer { padding: 6px 10px; border-top: 1px solid #eee; color: #555; font-size: 12px; }
     footer select { font-size: 12px; }
     .msg { font-size: 12px; color: #15803d; padding: 0 10px; }
